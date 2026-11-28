@@ -1,0 +1,32 @@
+{
+  "name": "Pola Nihongo",
+  "short_name": "Pola Nihongo",
+  "description": "Pattern-first Japanese practice for Minna no Nihongo 1 and JLPT N5.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E4E9EC",
+  "theme_color": "#E4E9EC",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
