@@ -524,6 +524,9 @@ rt{color:var(--mist);font-family:var(--f-jp)}
 .hnext{font-family:var(--f-min);font-size:22px;font-weight:500}
 .jq .pt{border-bottom:0;font-weight:inherit;color:inherit}
 .sq .pt{border-bottom:0}
+.wtools{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
+.wtools .chip-btn:disabled{opacity:.4}
+.wtools #wMiss{flex-basis:100%;text-align:center}
 </style>
 
 <div class="backdrop" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 900" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
@@ -1102,15 +1105,17 @@ function animateKanji(count){
 }
 
 /* writer: one canvas at a time. mode trace | copy | blind. Checks each stroke's start, end and direction. */
-function writerHtml(k){return `<div class="stage" id="prStage">${kjSvg(k,"guide")}<canvas id="prCanvas" aria-label="Writing area"></canvas></div><div class="prmsg" id="prMsg" role="status"></div>`}
+function writerHtml(k){return `<div class="stage" id="prStage">${kjSvg(k,"guide")}<canvas id="prCanvas" aria-label="Writing area"></canvas></div><div class="prmsg" id="prMsg" role="status"></div><div class="wtools"><button class="chip-btn" data-act="wundo" id="wUndo">Undo stroke</button><button class="chip-btn" data-act="wreset" id="wReset">Start over</button><span class="muted small num" id="wMiss"></span></div>`}
+const avgOff=o=>{if(!o||!o.length)return null;const t=o.slice(-3);return[t.reduce((x,v)=>x+v[0],0)/t.length,t.reduce((x,v)=>x+v[1],0)/t.length]};
+/* checks stroke order, direction and rough length; in copy and memory modes the position follows where YOU started writing */
 function initWriter(k,mode,onDone){
   const cv=document.getElementById("prCanvas");if(!cv)return;
-  if(!P||P.k!==k||P.mode!==mode)P={k,mode,i:0,lines:[],miss:0,sm:0};
+  if(!P||P.k!==k||P.mode!==mode)P={k,mode,i:0,lines:[],miss:0,sm:0,offs:[],off:null};
   P.onDone=onDone;
   const stage=document.getElementById("prStage");stage.className="stage m-"+mode+(P.show?" m-show":"");
   const dpr=window.devicePixelRatio||1,W=cv.clientWidth;cv.width=W*dpr;cv.height=W*dpr;
   const ctx=cv.getContext("2d");ctx.scale(dpr,dpr);
-  const ink=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#18202F";
+  const ink=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim()||"#232A31";
   const sc=W/109,total=KJ[k][5].length;
   const refs=()=>[...document.querySelectorAll("#kjGuide .st")];
   function draw(){ctx.clearRect(0,0,W,W);ctx.strokeStyle=ink;ctx.lineWidth=4*sc;ctx.lineCap="round";ctx.lineJoin="round";
@@ -1118,8 +1123,11 @@ function initWriter(k,mode,onDone){
   function guide(){const paths=refs();paths.forEach((p,j)=>p.setAttribute("class","st "+(j<P.i?"g-done":j===P.i?"g-cur":"g-fut")));
     const dot=document.querySelector("#kjGuide .g-dot");if(P.i<paths.length){const pt=paths[P.i].getPointAtLength(0);dot.setAttribute("cx",pt.x);dot.setAttribute("cy",pt.y)}else dot.setAttribute("cx",-10)}
   const msg=(t,c)=>{const m=document.getElementById("prMsg");if(!m)return;m.textContent=t;m.className="prmsg "+(c||"")};
-  draw();guide();
-  const intro={trace:"Start at the red dot and trace stroke 1.",copy:"Copy the faint model in stroke order. No arrows this time.",blind:"Write it from memory, in stroke order."}[mode];
+  function tools(){const done=P.i>=total||P.show,u=document.getElementById("wUndo"),r=document.getElementById("wReset"),m=document.getElementById("wMiss");
+    if(u)u.disabled=done||P.i===0;if(r)r.disabled=done||P.i===0;if(m)m.textContent=P.miss?`Corrections: ${P.miss}`:""}
+  const intro={trace:"Start at the red dot and trace stroke 1.",copy:"Copy the faint model in stroke order. Start wherever feels natural.",blind:"Write it from memory, in stroke order."}[mode];
+  P.redraw=()=>{draw();guide();tools();msg(P.i>0?`Now stroke ${P.i+1}.`:intro)};
+  draw();guide();tools();
   if(P.i>=total)msg(P.endMsg||"Done!","ok");else if(P.show)msg("Compare with the green model.");else if(P.i>0)msg(`Now stroke ${P.i+1}.`);else msg(intro);
   let cur=null;
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/sc,(e.clientY-r.top)/sc]};
@@ -1128,16 +1136,22 @@ function initWriter(k,mode,onDone){
   cv.onpointerup=cv.onpointercancel=()=>{if(!cur)return;const line=cur;cur=null;
     const ref=refs()[P.i];const L=ref.getTotalLength();
     const a=ref.getPointAtLength(0),b=ref.getPointAtLength(L),s0=line[0],s1=line[line.length-1];
-    const dd=(p,q)=>Math.hypot(p[0]-q.x,p[1]-q.y);
-    const fwd=dd(s0,a)+dd(s1,b),rev=dd(s0,b)+dd(s1,a),tol=mode==="trace"?26:30;
+    const rel=mode!=="trace",off=rel&&P.off?P.off:[0,0];
+    const A=[a.x+off[0],a.y+off[1]],B=[b.x+off[0],b.y+off[1]];
+    const d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+    const vx=s1[0]-s0[0],vy=s1[1]-s0[1],rx=B[0]-A[0],ry=B[1]-A[1],vl=Math.hypot(vx,vy),rl=Math.hypot(rx,ry);
+    const cos=vl>3&&rl>3?(vx*rx+vy*ry)/(vl*rl):1;
+    const tol=mode==="trace"?24:(P.off?28:40);
     let ok,why;
-    if(L<14){ok=Math.min(fwd,rev)<tol*1.6;why=mode==="trace"?"Put this short stroke where the red dot is.":"Not quite. Check which stroke comes next."}
-    else if(fwd<=rev){ok=dd(s0,a)<tol&&dd(s1,b)<tol;why=mode==="trace"?"Close. Follow the highlighted stroke from end to end.":"Not quite. Check the stroke order and where it starts."}
-    else{ok=false;why=mode==="trace"?"Wrong direction. Start at the red dot.":"Wrong direction. Strokes go top to bottom, left to right."}
-    if(ok){P.i++;P.sm=0;guide();
-      if(P.i>=total){P.endMsg=`Done! ${total} stroke${total>1?"s":""}, ${P.miss} correction${P.miss===1?"":"s"}.`;msg(P.endMsg,"ok");say(k);const cb=P.onDone;if(cb)cb(P.miss)}
+    if(L<14){ok=Math.min(d(s0,A),d(s1,A))<tol*1.3&&cos>-0.3;why=mode==="trace"?"Put this short stroke where the red dot is.":"Not quite. Check which stroke comes next and where it sits."}
+    else if(cos<-0.3){ok=false;why=mode==="trace"?"Wrong direction. Start at the red dot.":"Wrong direction. Strokes go top to bottom, left to right."}
+    else{const startOk=d(s0,A)<tol,endOk=d(s1,B)<tol*1.4,dirOk=cos>0.72,ratio=vl/Math.max(rl,1),lenOk=ratio>0.45&&ratio<2.3;
+      ok=startOk&&(endOk||(dirOk&&lenOk));
+      why=!startOk?(mode==="trace"?"Start at the red dot.":"Not quite. Check the stroke order and where this stroke starts."):"Close. Check the direction and length of this stroke."}
+    if(ok){if(rel){P.offs.push([s0[0]-a.x,s0[1]-a.y]);P.off=avgOff(P.offs)}P.i++;P.sm=0;guide();tools();
+      if(P.i>=total){P.endMsg=`Done! ${total} stroke${total>1?"s":""}, ${P.miss} correction${P.miss===1?"":"s"}.`;msg(P.endMsg,"ok");say(k);tools();const cb=P.onDone;if(cb)cb(P.miss)}
       else msg(`Stroke ${P.i} ✓  Now stroke ${P.i+1}.`,"ok")}
-    else{P.miss++;P.sm++;P.lines.pop();draw();
+    else{P.miss++;P.sm++;P.lines.pop();draw();tools();
       if(mode!=="trace"&&P.sm>=2){const r=refs()[P.i];r.classList.add("g-hint");setTimeout(()=>r.classList.remove("g-hint"),1600);msg(`Here is stroke ${P.i+1}. Try it again.`,"no")}
       else msg(why,"no")}
   };
@@ -1323,7 +1337,7 @@ let KZ=null;
 function ktStart(){const t=T(),st=S.kt.st;const all=KATA.map((x,i)=>i);
   const due=all.filter(i=>{const s=st[KATA[i][0]];return s&&s.d+KT_INT[Math.min(s.b,6)]<=t}).sort((a,b)=>st[KATA[a][0]].b-st[KATA[b][0]].b);
   const fresh=shuffle(all.filter(i=>!st[KATA[i][0]]));
-  const set=due.slice(0,10);while(set.length<10&&fresh.length)set.push(fresh.shift());
+  const set=due.slice(0,10),nNew=Math.max(5,10-set.length);for(let k=0;k<nNew&&fresh.length;k++)set.push(fresh.shift());
   if(set.length<10){const rest=shuffle(all.filter(i=>!set.includes(i)));while(set.length<10)set.push(rest.shift())}
   Object.assign(S.kt,{day:today(),set,pos:0,score:0,tries:0,rq:[]});KZ=null;save()}
 function ktMakeQ(){const kt=S.kt,idx=kt.set[kt.pos];const [w,en,sc]=KATA[idx];const s=kt.st[w];const b=s?s.b:0;
@@ -1347,7 +1361,9 @@ function ktSceneList(){
 }
 function vKt(){
   const kt=S.kt,isToday=kt.day===today(),doneToday=isToday&&kt.pos>=kt.set.length;
-  const stats=`<div class="today"><div class="stat"><div class="v num">${ktLearned()}<span class="unit"> / ${KATA.length}</span></div><div class="l">words learned</div></div><div class="stat"><div class="v num">${Object.keys(kt.st).length}</div><div class="l">words seen</div></div></div>`;
+  const stv=Object.values(kt.st),inprog=stv.filter(x=>x.b>0&&x.b<3).length;
+  const stats=`<div class="today"><div class="stat"><div class="v num">${Object.keys(kt.st).length}</div><div class="l">seen</div></div><div class="stat"><div class="v num">${inprog}</div><div class="l">in progress</div></div><div class="stat"><div class="v num">${ktLearned()}<span class="unit"> / ${KATA.length}</span></div><div class="l">learned</div></div></div>
+  <p class="muted small" style="margin:0">A word counts as learned after you get it right on 3 different days: day 1, the next day, then 3 days later. So the first “learned” words show up about 5 days after you meet them.</p>`;
   if(!isToday)return `<section class="card stack"><h2>Today's 10 words</h2><p class="muted" style="margin:0">Real katakana from menus, signs, apps and the office in Japan. A new word starts as reading practice. Each time you get it right it levels up: pick the right spelling, recognise it by ear, then build it from tiles with lookalike traps (シ/ツ, ソ/ン…). Words you miss come back sooner.</p>${stats}<button class="btn primary block" data-act="ktstart">Start today's set</button></section>${ktSceneList()}`;
   if(doneToday){const seen=[...new Set(kt.set)];
     return `<section class="card stack" style="text-align:center"><div class="stamp">よく<br>できました<small>${kt.score} / ${kt.tries}</small></div><h2>Today's set is done</h2><p class="muted small" style="margin:0">${kt.score} right out of ${kt.tries} answers. Missed words were asked again at the end.</p>${stats}${nextBtn()}<button class="btn block" data-act="ktstart">Another 10 words</button></section>
@@ -1946,6 +1962,8 @@ document.addEventListener("click",e=>{
   if(a==="check"){const d=D.items[D.i];finishItem(d.built.every((ti,k)=>d.tk[ti]===d.tk[k]));return}
   if(a==="next"){D.i++;D.state="ask";render();return}
   if(a==="redrill"){startDrill(+el.dataset.n);render();return}
+  if(a==="wundo"){if(P&&P.redraw&&!P.show&&P.i>0&&P.i<KJ[P.k][5].length){P.i--;P.lines.pop();P.offs.pop();P.off=avgOff(P.offs);P.sm=0;P.redraw()}return}
+  if(a==="wreset"){if(P&&P.redraw&&!P.show&&P.i<KJ[P.k][5].length){P.i=0;P.lines=[];P.offs=[];P.off=null;P.sm=0;P.redraw()}return}
   if(a==="flip"){R.flipped=true;render();const key=R.queue[0];if(key[0]==="w"){const w=wordById(key.slice(2));say(w[0].replace(/～/g,""))}else{const st=sentById(key.slice(2));if(st)say(st.w[0].replace(/～/g,""))}return}
   if(a==="addsent"){const n=addNewSentences();toast(n?`Added ${n} new sentences.`:paused()?`Paused: clear reviews below ${PAUSE_AT} first.`:"No new sentences left for now.");RV="w";R=null;render();return}
   if(a==="rvmore"){if(RV==="m")RM=null;else R=null;render();window.scrollTo(0,0);return}
