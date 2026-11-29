@@ -175,6 +175,11 @@ h2{font-size:17px;line-height:1.35;margin:0;text-wrap:balance}
 .flash .big{font-size:40px;line-height:1.9;font-weight:500}
 .flash .mean{font-size:18px;font-weight:700}
 .grades{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grades.g3col{grid-template-columns:repeat(3,1fr)}
+.grades button span{text-align:center}
+.sq{font-family:var(--f-min);font-size:24px;line-height:2.3;text-align:center;padding:12px 0 2px}
+.sfocus{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
+.sfocus b{font-family:var(--f-min);font-weight:500;font-size:34px;line-height:1.9}
 .grades button{border:1px solid var(--rule);background:var(--surface);border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;font-weight:700;font-size:14px;min-height:56px}
 .grades button span{font-size:11px;font-weight:500;color:var(--muted)}
 .grades .g0{color:var(--bad)} .grades .g3{color:var(--ok)}
@@ -518,6 +523,7 @@ rt{color:var(--mist);font-family:var(--f-jp)}
 .hgreet{margin:6px 0 0;font-family:var(--f-min);font-size:18px}
 .hnext{font-family:var(--f-min);font-size:22px;font-weight:500}
 .jq .pt{border-bottom:0;font-weight:inherit;color:inherit}
+.sq .pt{border-bottom:0}
 </style>
 
 <div class="backdrop" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 900" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
@@ -544,7 +550,7 @@ rt{color:var(--mist);font-family:var(--f-jp)}
 <g stroke="#2E4B6B" stroke-linecap="round" opacity=".14"><path d="M120 664 H200"/><path d="M226 672 H300"/><path d="M60 686 H150"/><path d="M190 698 H250"/><path d="M280 712 H350"/><path d="M90 724 H140"/></g>
 </svg></div>
 <header class="top"><div class="wrap">
-  <div class="brand">Pola Nihongo <small>Minna 1 · JLPT N5 path</small></div>
+  <div class="brand">Pola Nihongo <small>Genki track · JLPT N5</small></div>
   <button class="chip-btn" id="furiBtn" data-act="furi" aria-pressed="true">ふりがな</button>
   <button class="chip-btn" id="rateBtn" data-act="rate" aria-label="Audio speed">Slow</button>
 </div></header>
@@ -562,7 +568,7 @@ rt{color:var(--mist);font-family:var(--f-jp)}
 
 <script>
 /* ============ CONTENT ============ */
-/* Markup: {漢字|かな} = furigana, [は] = particle highlight. Sentences are original, following Minna no Nihongo I grammar order. */
+/* Markup: {漢字|かな} = furigana, [は] = particle highlight. Sentences are original, following the grammar order of Genki (3rd ed.). */
 const CH=[
 {n:1,title:"Introductions",jp:"はじめまして",
 patterns:[
@@ -772,12 +778,87 @@ const TALK={
   ["{来週|らいしゅう}の{日曜日|にちようび}はどこへ{行|い}きますか。","Where will you go next Sunday?","どこへも{行|い}きません。"]]}
 };
 
+const KJNEW={"二":["two","ニ","ふた(つ)",[["二","two bars"]],"Two bars, the bottom one longer, like two chopsticks on a table. Two.",[["M25.25,32.4c1.77,0.37,4.78,0.56,6.55,0.37c10.82-1.15,28.82-3.4,41.24-3.76c2.95-0.09,4.73,0.18,6.21,0.36",0],["M12,80.75c2.37,0.5,6.73,0.67,9.09,0.5c23.79-1.75,45.04-4.12,67.49-4.74c3.95-0.11,6.32,0.24,8.3,0.49",0]]],"三":["three","サン","みっ(つ)",[["三","three bars"]],"Three bars stacked: short, shorter, long, like three layers of a cake. Three.",[["M27.5,23.65c3.09,0.73,6.29,0.36,9.4,0.06c10.2-1,27-2.94,38.97-3.57c3.06-0.16,6.09-0.2,9.14,0.23",0],["M28.75,55.14c3.13,0.76,6.46,0.43,9.64,0.2c10.03-0.72,23.97-2.63,34.73-3.12c2.7-0.12,5.45-0.16,8.13,0.3",0],["M13,87.83c3.94,1.01,7.72,0.96,11.75,0.72c18.41-1.07,41.27-3.39,61.12-4.07c3.63-0.13,7.2-0.1,10.75,0.78",0]]],"四":["four","シ","よ・よん",[["四","window"]],"A window frame with curtains drawn to each side: a window with four panes. Four.",[["M14.5,31.48c1.51,1.51,2.25,3.27,2.53,5.2c1.14,7.9,2.61,25.18,4.39,40.83c0.29,2.55,0.34,3.81,0.64,6.24",0],["M17.85,34.04c21.65-1.92,51.52-3.92,67.82-4.3c4.85-0.11,6.31,2.62,6.04,5.38c-0.9,9.02-4.17,28.29-6.41,39.62c-0.49,2.49-0.94,4.6-1.3,6.13",0],["M40.5,36c0.08,0.64,0.12,1.65-0.16,2.57c-2.22,7.3-5.1,14.55-13.35,22.68",0],["M59.75,34.25c0.8,1.05,1.44,2.29,1.49,3.92c0.11,3.62,0.05,7.05,0.05,9.89c0,6.94,0.71,7.54,9.47,7.54c4.99,0,8.86-0.72,10.25-1.72",0],["M22.73,79.32c13.77-0.57,43.64-1.8,61.18-2.08",0]]],"五":["five","ゴ","いつ(つ)",[["五","frame"]],"A frame with a crossbar and a hook, like a hand-drawn 5 squared off. Five.",[["M31.75,23.15c2.8,0.67,5.54,0.42,8.36,0.12c9.3-0.99,22.18-2.4,34.14-3.21c2.49-0.17,5.04-0.33,7.5,0.2",0],["M55.75,25.25c0.62,1.25,1.02,3.01,0.5,5c-3.12,11.88-14,44.12-19.75,59",0],["M25.5,55.25c2.07,1.24,4.73,1.03,7,0.81c15.49-1.45,29.89-3.03,42.25-4.06c3-0.25,4.25,1.75,3.5,3.75c-2.24,5.96-6,20.75-7.75,31.5",0],["M11.25,90.5c3.04,0.81,6.52,0.63,9.63,0.41c15.71-1.1,43.9-2.8,67.75-3.8c3.41-0.14,6.9-0.4,10.25,0.39",0]]],"六":["six","ロク","む(っつ)",[["六","little house"]],"A little house: a roof dot, a roof line, and two legs spread apart. Six.",[["M51.87,17.5c1.78,1.78,2.71,3.48,2.71,6.5c0,6.46,0.12,9.16,0.12,14.35",0],["M13.5,42.13c3.27,0.74,7.11,0.89,9.93,0.64c21.56-1.9,41.78-5.02,61.41-5.47c4.8-0.11,7.49,0.31,11.06,1.07",0],["M38.11,58.6c0.51,1.37,0.42,3.67-0.49,5.29C33.38,71.38,24,82.38,15.41,88.75",0],["M70.16,59.92c9.96,8.61,18.18,18.54,23.16,28.99",0]]],"七":["seven","シチ","なな",[["七","upside-down 7"]],"An upside-down 7 with a line slicing through it. Seven.",[["M15.5,51.75c1.82,0.5,4.38,0.88,6.96,0.5c16.91-2.45,50.92-8.12,64.44-8.74c3.02-0.14,4.84,0.24,6.35,0.49",0],["M43,20c1.38,1.38,2.15,3.25,2.15,5.26C45.15,29.5,45,71.84,45,76c0,10.5,2.25,12.25,20.25,12.25c18.75,0,20-3.75,20-2.75",0]]],"八":["eight","ハチ","や(っつ)",[["八","fan opening"]],"Two strokes spreading apart like a folding fan, or the bottom half of an 8. Eight.",[["M37.22,45c0.28,1.5,0.2,3.21-0.86,5.48c-4.23,9.02-11.48,20.4-24.1,32.02",0],["M48,27.25c9.38,0.25,21.12,30,37.27,45.72c3.79,3.69,6.73,5.66,9.98,7.03",0]]],"九":["nine","キュウ・ク","ここの(つ)",[["九","bent arm"]],"A long bent arm with a hook, like a handwritten 9 lying down. Nine.",[["M41.88,14.38c1,1.38,1.5,3.25,1.5,5.12c0,40.13-9.12,57.5-28.5,68.75",0],["M13.5,45.75c2.88,0.85,5.78,0.05,8.58-0.66c8.47-2.14,39.88-9.79,40.92-9.84c2.5-0.12,4.75,0.5,4.25,4.75c-0.5,4.25-5.5,20.75-7,32.5c-2.23,17.46,2,19.37,18.21,19.37c13.79,0,19.01-1.07,19.27-10.12",0]]],"十":["ten","ジュウ","とお",[["十","plus sign"]],"A plus sign, or a cross: ten. In 十時, ten o'clock.",[["M11.88,50.98c3.18,0.89,6.62,0.61,9.87,0.35c19.92-1.58,45.23-4.76,63.38-5.82c3.85-0.23,7.23-0.07,11,0.56",0],["M52.22,11.63c1.4,1.4,2.2,3.96,2.2,6.26c0,1.13-0.03,51.22-0.19,73.41c-0.03,3.96-0.06,6.83-0.08,8.08",0]]],"火":["fire","カ","ひ",[["火","campfire"]],"A campfire with sparks flying out on both sides. Fire. 火曜日 = Tuesday.",[["M24.25,34c3.27,3.33,8.5,13,9.5,17.75",0],["M83,27.25c0.5,1.38,0.22,2.74-0.5,4.25c-2.38,5-7.5,12.12-12.75,17.25",0],["M52.5,14.25c1,1.25,1.5,3.12,1.5,5C54,69,39.62,80,21,91.5",0],["M52.75,50c12.49,14.06,25.01,28.42,33.62,36.13c2.7,2.42,4.9,4.02,8.38,4.87",0]]],"水":["water","スイ","みず",[["水","splashing stream"]],"A stream in the middle with water splashing out to both sides. Water. 水曜日 = Wednesday.",[["M52.77,15.08c1.08,1.08,1.67,2.49,1.76,5.52c0.4,14.55-0.26,62.16-0.26,67.12c0,9.78-7.52,0.03-9.02-1.22",0],["M17.5,45.75c1.75,0.62,3.73,0.43,5.25,0C25.88,44.88,36.09,41,38.59,40s4.47,1.24,3.75,3.5C39,54,28.25,69,19,74.75",0],["M81.22,27.5c-0.22,1.25-0.72,2.25-1.52,2.97c-5.64,5.1-12.45,9.78-22.45,13.78",0],["M57,46c8.82,10.73,19.23,21.46,28.42,27.42c2.16,1.4,4.52,3,7.08,3.58",0]]],"上":["up, above","ジョウ","うえ",[["上","mark above the ground"]],"A line for the ground with a post sticking up above it. Up, on top. 机の上.",[["M52.31,15.88c1.15,1.15,2.01,3.12,2.01,5.12c0,0.82-0.22,63.62-0.25,64.63",0],["M58,44.75c7-0.62,14.25-2.5,17.75-3c1.38-0.2,3.5-0.38,4.75,0",0],["M13.38,88.28c3.6,1.15,7.45,0.62,11.13,0.34c16.23-1.23,41.16-2.66,60.24-2.92c3.65-0.05,7.47-0.32,11,0.82",0]]],"下":["down, below","カ・ゲ","した",[["下","mark under the ground"]],"A line for the ground with a post hanging down below it. Down, under. 机の下.",[["M13.25,22.5c0.94,0.23,5.18,0.96,7.74,0.75c17.87-1.5,46.54-4.75,66.38-4.75c2.92,0,6.42,0.75,7.88,1.25",0],["M52.97,23.25c0.93,1.07,1.56,2.75,1.56,5.3c0,8.65-0.2,39.42-0.27,57.2c-0.02,3.86-0.02,5.89-0.02,8.25",0],["M67.83,37.17C72.75,39.5,79.88,47.62,82,52.12",0]]],"中":["middle, inside","チュウ","なか",[["中","box with a skewer"]],"A box with a skewer straight through its middle. Inside, middle. かばんの中.",[["M19.89,36.87c1,1,1.74,2.25,2.01,3.65c1.13,5.71,2.58,13.06,4.17,22.97c0.27,1.68,0.55,4.43,0.83,6.26",0],["M23.33,39.51C37.12,37.62,70.88,34,84,33.24c4.38-0.25,6,1.14,5.12,4.42c-1.53,5.7-5.61,20.18-6.12,22.09",0],["M27.74,64.84C40.12,63.62,61.86,62.2,79,60.77c2.36-0.2,5.75-0.27,7.25-0.27",0],["M52.5,11.5c1.44,1.44,2.25,3.5,2.25,5.06c0,0.9,0.06,56.6-0.15,76.69c-0.03,3.3-0.07,5.6-0.1,6.5",0]]]};
+/* ===== v9: Genki (3rd ed.) track. Lessons 1–5 cover Genki L1–L3; new lessons continue in Genki order. Sentences are original. ===== */
+CH.push(
+{n:6,title:"Daily life & invitations",jp:"いっしょに いきませんか",kx:["二","三","四","五","六","七","八","九","十"],
+patterns:[
+{id:"6a",f:"N [を] V ます",ex:[["{毎朝|まいあさ}コーヒー[を]{飲|の}みます。","I drink coffee every morning."],["{昨日|きのう}テレビ[を]{見|み}ました。","I watched TV yesterday."],["{何|なに}[を]{食|た}べますか。","What will you eat?"]],
+rule:"を (written <i>wo</i>, read <b>o</b>) marks the <b>direct object</b>: the thing the action is done to. Order: object を verb. 何 before を is read なに, not なん.",
+swap:{pre:"",o:["コーヒー[を]{飲|の}みます","テレビ[を]{見|み}ます","{本|ほん}[を]{読|よ}みます","{音楽|おんがく}[を]{聞|き}きます"],post:"。"}},
+{id:"6b",f:"place [で] V ます",ex:[["{図書館|としょかん}[で]{本|ほん}[を]{読|よ}みます。","I read books at the library."],["{家|うち}[で]{日本語|にほんご}[を]{勉強|べんきょう}します。","I study Japanese at home."],["どこ[で]{昼|ひる}ご{飯|はん}[を]{食|た}べますか。","Where do you eat lunch?"]],
+rule:"で after a place marks <b>where an action happens</b>. Compare: {学校|がっこう}[へ]{行|い}きます (destination: moving to) vs {学校|がっこう}[で]{勉強|べんきょう}します (location: doing something there).",
+swap:{pre:"",o:["{家|うち}[で]","{図書館|としょかん}[で]","{会社|かいしゃ}[で]","{喫茶店|きっさてん}[で]"],post:"{昼|ひる}ご{飯|はん}[を]{食|た}べます。"}},
+{id:"6c",f:"V ませんか / V ましょう",ex:[["いっしょに{昼|ひる}ご{飯|はん}[を]{食|た}べませんか。","Would you like to have lunch together?"],["ええ、いいですね。{食|た}べましょう。","Yes, sounds good. Let's eat."],["すみません、ちょっと…。","Sorry, that's a bit… (a polite no)"]],
+rule:"A negative question ～ませんか is a polite <b>invitation</b>: “won't you…?”. Accept with いいですね, then ～ましょう (“let's”). Japanese people rarely say いいえ to an invitation: すみません、ちょっと… with a pause <b>is</b> the no.",
+swap:{pre:"いっしょに",o:["{映画|えいが}[を]{見|み}","コーヒー[を]{飲|の}み","{写真|しゃしん}[を]とり"],post:"ませんか。"}},
+{id:"6d",f:"よく / ときどき / あまり / ぜんぜん",ex:[["よく{映画|えいが}[を]{見|み}ます。","I often watch movies."],["ときどき{喫茶店|きっさてん}[へ]{行|い}きます。","I sometimes go to cafés."],["あまりテレビ[を]{見|み}ません。","I don't watch TV much."],["ぜんぜん{料理|りょうり}[を]しません。","I don't cook at all."]],
+rule:"Frequency words sit before the verb. よく (often) and ときどき (sometimes) go with a <b>positive</b> verb. あまり (not much) and ぜんぜん (not at all) only go with a <b>negative</b> verb: ～ません."}
+],
+drills:[
+{t:"f",q:"コーヒー＿{飲|の}みます。",cue:"I drink coffee.",o:["を","で","に","へ"],a:"を"},
+{t:"f",q:"{図書館|としょかん}＿{勉強|べんきょう}します。",cue:"I study at the library.",o:["で","を","に","へ"],a:"で"},
+{t:"f",q:"{明日|あした}{映画|えいが}を{見|み}＿。",cue:"Shall we watch a movie tomorrow? (invitation)",o:["ませんか","ません","ましたか","ました"],a:"ませんか"},
+{t:"f",q:"ええ、いいですね。{行|い}き＿。",cue:"Yes, sounds good. Let's go.",o:["ましょう","ませんか","ません","ました"],a:"ましょう"},
+{t:"f",q:"＿テレビを{見|み}ません。",cue:"I don't watch TV much.",o:["あまり","よく","ときどき","{毎日|まいにち}"],a:"あまり"},
+{t:"f",q:"{何|なに}＿{食|た}べますか。",cue:"What will you eat?",o:["を","で","が","へ"],a:"を"},
+{t:"b",cue:"I listen to music at home.",tk:["{家|うち}","で","{音楽|おんがく}","を","{聞|き}きます"]},
+{t:"b",cue:"Would you like to drink coffee together?",tk:["いっしょに","コーヒー","を","{飲|の}みませんか"]},
+{t:"b",cue:"I sometimes read books at the library.",tk:["ときどき","{図書館|としょかん}","で","{本|ほん}","を","{読|よ}みます"]}
+],
+words:[["食べます","たべます","eat"],["飲みます","のみます","drink"],["見ます","みます","see, watch"],["聞きます","ききます","listen, hear"],["読みます","よみます","read"],["書きます","かきます","write"],["買います","かいます","buy"],["会います","あいます","meet"],["します","します","do"],["映画","えいが","movie"],["音楽","おんがく","music"],["朝ご飯","あさごはん","breakfast"],["昼ご飯","ひるごはん","lunch"],["晩ご飯","ばんごはん","dinner"],["図書館","としょかん","library"],["喫茶店","きっさてん","café"],["写真","しゃしん","photo"],["料理","りょうり","cooking"],["よく","よく","often"],["ときどき","ときどき","sometimes"],["あまり","あまり","not much (+ negative)"],["ぜんぜん","ぜんぜん","not at all (+ negative)"],["いっしょに","いっしょに","together"],["ちょっと","ちょっと","a little; a polite no"]]},
+
+{n:7,title:"Where things are & the past",jp:"どこに ありますか",kx:["火","水","上","下","中"],
+patterns:[
+{id:"7a",f:"place [に] N [が] あります / います",ex:[["{机|つくえ}の{上|うえ}[に]{本|ほん}[が]あります。","There's a book on the desk."],["{公園|こうえん}[に]{犬|いぬ}[が]います。","There's a dog in the park."],["{会社|かいしゃ}[に]{田中|たなか}さん[が]います。","Tanaka is at the office."]],
+rule:"Two verbs for “there is”: あります for things and plants, います for people and animals (anything that moves by itself). が marks what exists; に marks where. Negative: ありません / いません.",
+swap:{pre:"{部屋|へや}[に]",o:["テレビ[が]あります","{猫|ねこ}[が]います","{机|つくえ}[が]あります","{子|こ}ども[が]います"],post:"。"}},
+{id:"7b",f:"N [は] place [に] あります",ex:[["{銀行|ぎんこう}[は]{駅|えき}の{前|まえ}[に]あります。","The bank is in front of the station."],["トイレ[は]どこ[に]ありますか。","Where is the toilet?"],["さいふ[は]かばんの{中|なか}[に]あります。","The wallet is in the bag."]],
+rule:"When the thing is already the topic, put it first with は. Location words come after の: {上|うえ} on, {下|した} under, {中|なか} inside, {前|まえ} in front, {後|うし}ろ behind, {右|みぎ} right, {左|ひだり} left, となり next to.",
+swap:{pre:"{銀行|ぎんこう}[は]{駅|えき}[の]",o:["{前|まえ}","{後|うし}ろ","{右|みぎ}","となり"],post:"[に]あります。"}},
+{id:"7c",f:"N でした / じゃありませんでした",ex:[["{昨日|きのう}[は]{日曜日|にちようび}でした。","Yesterday was Sunday."],["{先週|せんしゅう}[は]{休|やす}みでした。","Last week was a holiday."],["{田中|たなか}さん[は]{学生|がくせい}じゃありませんでした。","Tanaka wasn't a student."]],
+rule:"The past of です is でした. Its negative is じゃありませんでした (more formal: ではありませんでした). It works like the verb grid you know: ます → ました, です → でした.",
+swap:{pre:"{昨日|きのう}[は]",o:["{雨|あめ}でした","{休|やす}みでした","{日曜日|にちようび}じゃありませんでした"],post:"。"}},
+{id:"7d",f:"〜{時間|じかん} · たくさん",ex:[["{毎日|まいにち}{一時間|いちじかん}{日本語|にほんご}[を]{勉強|べんきょう}します。","I study Japanese for an hour every day."],["{写真|しゃしん}[を]たくさんとりました。","I took a lot of photos."],["{何時間|なんじかん}{寝|ね}ましたか。","How many hours did you sleep?"]],
+rule:"～{時間|じかん} is a length of time (an hour, two hours) and takes no particle. Compare ～{時|じ} (a point in time) which takes に. たくさん (a lot) sits right before the verb."}
+],
+drills:[
+{t:"f",q:"{机|つくえ}の{上|うえ}に{本|ほん}が＿。",cue:"There's a book on the desk.",o:["あります","います","です","でした"],a:"あります"},
+{t:"f",q:"{公園|こうえん}に{犬|いぬ}が＿。",cue:"There's a dog in the park.",o:["います","あります","です","でした"],a:"います"},
+{t:"f",q:"{銀行|ぎんこう}は{駅|えき}の＿にあります。",cue:"The bank is in front of the station.",o:["{前|まえ}","{上|うえ}","{中|なか}","{下|した}"],a:"{前|まえ}"},
+{t:"f",q:"{昨日|きのう}は{日曜日|にちようび}＿。",cue:"Yesterday was Sunday.",o:["でした","です","ました","ません"],a:"でした"},
+{t:"f",q:"さいふはかばんの＿にあります。",cue:"The wallet is inside the bag.",o:["{中|なか}","{上|うえ}","{前|まえ}","{右|みぎ}"],a:"{中|なか}"},
+{t:"f",q:"{一時間|いちじかん}＿{勉強|べんきょう}しました。",cue:"I studied for one hour. (careful!)",o:["∅","に","を","で"],a:"∅"},
+{t:"b",cue:"Tanaka is at the office.",tk:["{田中|たなか}さん","は","{会社|かいしゃ}","に","います"]},
+{t:"b",cue:"There is a cat under the table.",tk:["テーブル","の","{下|した}","に","{猫|ねこ}","が","います"]},
+{t:"b",cue:"I studied Japanese for one hour yesterday.",tk:["{昨日|きのう}","{一時間|いちじかん}","{日本語|にほんご}","を","{勉強|べんきょう}しました"]}
+],
+words:[["あります","あります","there is (things)"],["います","います","there is (people, animals)"],["上","うえ","on, above"],["下","した","under, below"],["中","なか","inside"],["前","まえ","in front"],["後ろ","うしろ","behind"],["右","みぎ","right"],["左","ひだり","left"],["となり","となり","next to"],["机","つくえ","desk"],["犬","いぬ","dog"],["猫","ねこ","cat"],["子ども","こども","child"],["公園","こうえん","park"],["部屋","へや","room"],["雨","あめ","rain"],["さいふ","さいふ","wallet"],["一時間","いちじかん","one hour"],["たくさん","たくさん","a lot"]]}
+);
+const GMAP={1:"Genki L1",2:"Genki L2",3:"Genki L2",4:"Genki L1 · L3",5:"Genki L3",6:"Genki L3",7:"Genki L4"};
+CH.forEach(c=>{c.g=GMAP[c.n]||""});
+Object.assign(KJ,KJNEW);
+TALK[6]={who:"Tanaka, your coworker",setting:"Friday afternoon at the office. Tanaka asks about your free time and invites you out.",
+ goals:["Say what you do with を and where with で","Accept with ～ましょう, or decline politely with ちょっと…","Use よく / ときどき / あまり"],
+ open:["リサさん、{週末|しゅうまつ}は{何|なに}をしますか。","Lisa, what do you do on weekends?","{家|うち}で{本|ほん}を{読|よ}みます。"],
+ q:[["よく{映画|えいが}を{見|み}ますか。","Do you often watch movies?","いいえ、あまり{見|み}ません。"],
+  ["{明日|あした}いっしょに{昼|ひる}ご{飯|はん}を{食|た}べませんか。","Would you like to have lunch together tomorrow?","ええ、いいですね。{食|た}べましょう。"],
+  ["どこで{食|た}べましょうか。","Where shall we eat?","{会社|かいしゃ}の{食堂|しょくどう}で{食|た}べましょう。"],
+  ["{今晩|こんばん}カラオケに{行|い}きませんか。","Would you like to go to karaoke tonight?","すみません、{今晩|こんばん}はちょっと…。"]]};
+TALK[7]={who:"Ms. Yamada, your manager",setting:"Your first Monday in Japan. Ms. Yamada asks about your new apartment and your weekend.",
+ goals:["Say what is where with あります / います and location words","Talk about last week with でした and ました","Say how long with ～時間"],
+ open:["アパートのとなりに{何|なに}がありますか。","What is next to your apartment?","コンビニがあります。"],
+ q:[["{部屋|へや}にテレビがありますか。","Is there a TV in your room?","いいえ、ありません。"],
+  ["{週末|しゅうまつ}は{何|なに}をしましたか。","What did you do on the weekend?","{公園|こうえん}で{写真|しゃしん}をとりました。"],
+  ["{昨日|きのう}は{休|やす}みでしたか。","Was yesterday a day off?","はい、{休|やす}みでした。"],
+  ["{毎日|まいにち}{何時間|なんじかん}{日本語|にほんご}を{勉強|べんきょう}しますか。","How many hours a day do you study Japanese?","{一時間|いちじかん}{勉強|べんきょう}します。"]]};
+
 /* ============ STATE & STORAGE ============ */
 const KEY="pola-nihongo-v1";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const dayNum=s=>{const[y,m,d]=s.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
 const numDay=n=>{const d=new Date(n*864e5);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")};
-function fresh(){return{v:1,updatedAt:0,settings:{furi:true,rate:0.75,fm:"smart"},srs:{},notes:{},seen:{},drills:{},added:{},kj:{},kjsrs:{},kmsrs:{},mymn:{},newk:{},kmadd:{},mock:null,mockh:{},kq:{},talk:{},kt:{st:{},day:"",set:[],pos:0,score:0,tries:0,rq:[]},ktab:"daily",kana:{},ksets:["shitsu","son","nomenu","mamu","rure"],kmode:"k2r",days:[]}}
+function fresh(){return{v:1,updatedAt:0,settings:{furi:true,rate:0.75,fm:"smart"},srs:{},notes:{},seen:{},drills:{},added:{},kj:{},kjsrs:{},kmsrs:{},mymn:{},newk:{},kmadd:{},mock:null,mockh:{},ssrs:{},newS:{},kq:{},talk:{},kt:{st:{},day:"",set:[],pos:0,score:0,tries:0,rq:[]},ktab:"daily",kana:{},ksets:["shitsu","son","nomenu","mamu","rure"],kmode:"k2r",days:[]}}
 function norm(){S.settings=Object.assign({rate:.75},S.settings||{});if(!S.settings.fm)S.settings.fm=S.settings.furi===false?"off":"smart";S.kt=Object.assign(fresh().kt,S.kt||{});S.kmsrs=S.kmsrs||{};S.mymn=S.mymn||{};S.newk=S.newk||{};const t0=dayNum(today());Object.keys(S.kjsrs||{}).forEach(k=>{if(!S.kmsrs[k])S.kmsrs[k]={due:t0,ivl:0,ease:2.5,reps:0}})}
 const IS_PWA=!!window.POLA_PWA;
 const ART_URL="https://claude.ai/artifact/N916tnmVaPiq4saxtVCKBU";
@@ -845,7 +926,7 @@ function say(text){
 const T=()=>dayNum(today());
 function wordById(id){const[c,i]=id.split("-").map(Number);return CH[c-1]&&CH[c-1].words[i]}
 function dueIds(){const t=T();return Object.keys(S.srs).filter(id=>S.srs[id].due<=t&&wordById(id))}
-function nextState(c,g){c=Object.assign({},c);const t=T();
+function nextStateBase(c,g){c=Object.assign({},c);const t=T();
   if(g===0){c.reps=0;c.ivl=0;c.ease=Math.max(1.3,c.ease-.2);c.due=t;return c}
   if(g===1){c.ivl=Math.max(1,Math.round((c.ivl||1)*1.2));c.ease=Math.max(1.3,c.ease-.15)}
   else if(g===2){c.ivl=c.reps===0?1:c.reps===1?3:Math.round(c.ivl*c.ease)}
@@ -881,7 +962,7 @@ function render(){
 
 /* ============ VIEWS ============ */
 function dots(done,total){let h="";for(let i=0;i<total;i++)h+=`<i class="${i<done?"f":""}"></i>`;return `<div class="dots" role="img" aria-label="${done} of ${total}">${h}</div>`}
-function chapterRows(){return CH.map(ch=>{const p=chPct(ch.n);return `<a class="ch" href="#ch-${ch.n}"><span class="ka">第${ch.n}課</span><div class="t"><div>${esc(ch.title)}</div>${dots(Math.round(p/20),5)}</div><span class="ar" aria-hidden="true">›</span></a>`}).join("")+`<div class="ch locked" aria-disabled="true"><span class="ka">第6–25課</span><div class="t"><div>Coming in phase 2 and 3</div><div class="muted small">Verbs with を, adjectives, counters, te-form…</div></div><span></span></div>`}
+function chapterRows(){return CH.map(ch=>{const p=chPct(ch.n);return `<a class="ch" href="#ch-${ch.n}"><span class="ka">第${ch.n}課</span><div class="t"><div>${esc(ch.title)} <span class="muted small" style="font-weight:400">${ch.g||""}</span></div>${dots(Math.round(p/20),5)}</div><span class="ar" aria-hidden="true">›</span></a>`}).join("")+`<div class="ch locked" aria-disabled="true"><span class="ka">第8課〜</span><div class="t"><div>Next: Genki L5–L6</div><div class="muted small">Adjectives, likes and dislikes, te-form…</div></div><span></span></div>`}
 function nextChapter(){for(const ch of CH)if(chPct(ch.n)<100)return ch;return CH[CH.length-1]}
 function vHome(){
   const d=new Date(),wd=["日","月","火","水","木","金","土"][d.getDay()],hr=d.getHours();
@@ -916,7 +997,7 @@ function vChapter(n){
   else body=vWords(n);
   return `<section class="stack">
     <a href="#lessons" class="muted small" style="text-decoration:none">‹ All lessons</a>
-    <div class="eyebrow">第${n}課 · ${mk(ch.jp)}</div>
+    <div class="eyebrow">第${n}課 · ${mk(ch.jp)}${ch.g?` · ${ch.g}`:""}</div>
     <h1>${esc(ch.title)}</h1>
     <div class="seg" style="--n:4" role="group" aria-label="Lesson section">
       <button data-act="sub" data-n="${n}" data-s="pat" aria-pressed="${tab==="pat"}">Patterns</button>
@@ -940,7 +1021,7 @@ function vPattern(p){
     ${sw}
   </section>`;
 }
-function chapterKanji(n){const ch=CH[n-1];const txt=JSON.stringify([ch.patterns,ch.words]);const out=[];for(const c of txt)if(KJ[c]&&!out.includes(c))out.push(c);return out}
+function chapterKanji(n){const ch=CH[n-1];const txt=JSON.stringify([ch.patterns,ch.words,ch.kx||[]]);const out=[];for(const c of txt)if(KJ[c]&&!out.includes(c))out.push(c);return out}
 function vChipCard(n){const ks=chapterKanji(n);const nNew=ks.filter(k=>!(S.kmsrs&&S.kmsrs[k])).length;
   return `<section class="card stack"><div class="row" style="justify-content:space-between"><span class="eyebrow">Kanji in this lesson · ${ks.length}</span><span class="muted small">tap one to learn it</span></div>
   <div class="kjchips">${ks.map(k=>`<a href="${kjHref(k)}" class="${S.kj&&S.kj[k]?"done":""}${S.kmsrs&&S.kmsrs[k]?" deck":""}" aria-label="${esc(k)}: ${esc(KJ[k][0])}">${k}</a>`).join("")}</div>
@@ -1161,31 +1242,6 @@ function finishItem(ok){const d=D.items[D.i];D.state=ok?"ok":"no";if(ok)D.score+
   save();render()}
 
 /* review */
-function startReview(){R={queue:shuffle(dueIds()),flipped:false,done:0}}
-function vReview(){
-  const wd=dueIds().length,kd=kjDue().length,md=kmDue().length,b=(id,l,n)=>`<button data-act="rvseg" data-s="${id}" aria-pressed="${RV===id}">${l}${n?` · ${n}`:""}</button>`;
-  return `<section class="stack"><h1>Review</h1><div class="seg" style="--n:3" role="group" aria-label="Deck">${b("m","Meanings",md)}${b("w","Words",wd)}${b("k","Writing",kd)}</div></section>`+(RV==="k"?vKjReview():RV==="m"?vKmReview():vWordReview());
-}
-function vWordReview(){
-  if(!Object.keys(S.srs).length)return `<section class="card stack"><h2>Your word deck is empty</h2><p class="muted" style="margin:0">Open a lesson, go to Words, tick the words you want and add them. Cards come back on a spaced schedule: a word you know well returns in days, one you miss returns today.</p><a class="btn primary block" href="#ch-1">Go to 第1課</a></section>`;
-  if(!R||(!R.queue.length&&!R.done))startReview();
-  if(!R.queue.length){
-    const fut=Object.values(S.srs).map(c=>c.due).filter(d=>d>T());const nxt=fut.length?Math.min(...fut):null;
-    return `<section class="card stack" style="text-align:center">${R.done?`<div class="stamp">おつかれ<br>さまでした<small>${R.done} CARDS</small></div>`:""}<h2>All caught up</h2><p class="muted" style="margin:0">${nxt?`Next cards are due ${nxt-T()===1?"tomorrow":"in "+(nxt-T())+" days"}.`:""}</p>${nextBtn()}</section>`;
-  }
-  const id=R.queue[0],w=wordById(id),c=S.srs[id];
-  return `<section class="card stack">
-    <div class="drill-head"><span>第${id.split("-")[0]}課</span><span class="num">${R.queue.length} left</span></div>
-    <div class="flash">
-      <div class="big" style="font-size:${Math.min(96,Math.floor(290/[...w[0]].length))}px">${R.flipped?wordMk(w,1):esc(w[0])}</div>
-      ${R.flipped?`<div class="mean">${esc(w[2])}</div>`:""}
-      ${sayBtn(w[0].replace(/～/g,""))}
-    </div>
-    ${R.flipped?`<div class="grades">${[["Again","g0"],["Hard","g1"],["Good","g2"],["Easy","g3"]].map((g,i)=>`<button class="${g[1]}" data-act="grade" data-g="${i}">${g[0]}<span>${ivlLabel(nextState(c,i))}</span></button>`).join("")}</div>`:`<button class="btn primary block" data-act="flip">Show meaning</button>`}
-    <p class="muted small" style="margin:0">Say the meaning out loud before you flip. Be honest with “Again”; it only brings the card back today.</p>
-  </section>`;
-}
-
 /* kana tab */
 function vKana(){
   const tab=S.ktab||"daily";
@@ -1325,9 +1381,9 @@ function talkPrompt(n){const t=TALK[n],c=tk(n);
   const lt=c.turns.filter(x=>x.who==="me").length,last=lt>=6;
   return `You are role-playing a Japanese conversation to help a beginner practise speaking Japanese for a job in Japan.
 Your role: ${t.who}. Setting: ${t.setting}
-The learner studies Minna no Nihongo I and has finished lesson ${n}. Grammar they know:
+The learner studies with Genki (3rd edition) and has finished lesson ${n} of this app. Grammar they know:
 ${grammarUpTo(n)}
-Use only this grammar and basic vocabulary from these lessons, plus common katakana loanwords. Do NOT use を, adjectives, the te-form, or casual speech. Stay polite (です/ます).
+Use only this grammar and basic vocabulary from these lessons, plus common katakana loanwords. Do NOT use ${n<6?"を, ":""}adjectives, the te-form, or casual speech. Stay polite (です/ます).
 Learner's goals: ${t.goals.join("; ")}.
 The learner answers with phone voice typing or a keyboard, so the text may contain speech-recognition errors.
 
@@ -1394,7 +1450,7 @@ function vScript(n){const t=TALK[n],c=tk(n),items=[t.open,...t.q];
 }
 
 /* journal: per-day minutes, accuracy per skill, missed items */
-const SK={grammar:"Grammar drills",vocab:"Vocabulary review",kmean:"Kanji meanings",mock:"Test practice",kanji:"Kanji (write & read)",kata:"Katakana words",kana:"Kana lookalikes",talk:"Speaking (Talk)"};
+const SK={grammar:"Grammar drills",vocab:"Vocabulary review",sent:"Sentence cards",kmean:"Kanji meanings",mock:"Test practice",kanji:"Kanji (write & read)",kata:"Katakana words",kana:"Kana lookalikes",talk:"Speaking (Talk)"};
 function L(){const d=today();S.log=S.log||{};if(!S.log[d]){S.log[d]={sec:0,a:{},miss:{},n:{}};const cut=T()-120;Object.keys(S.log).forEach(k=>{if(dayNum(k)<cut)delete S.log[k]})}return S.log[d]}
 function logA(k,ok,item){const l=L();const a=l.a[k]||[0,0];if(ok)a[0]++;a[1]++;l.a[k]=a;if(!ok&&item){const m=l.miss[k]||[];m.push(String(item).slice(0,40));l.miss[k]=m.slice(-30)}}
 function logN(k,v){const l=L();l.n[k]=(l.n[k]||0)+(v==null?1:v)}
@@ -1483,7 +1539,7 @@ function vJReflect(ws,now,prev,tm){
 }
 async function jReflect(ws){const key=numDay(ws),now=agg(ws,Math.min(ws+6,T())),prev=agg(ws-7,ws-1);JR[key]={busy:true};render();
   const fmt=r=>Object.keys(SK).filter(k=>r.a[k]).map(k=>`${SK[k]}: ${r.a[k][0]}/${r.a[k][1]} right`).join("; ")||"none";
-  const prompt=`You are a Japanese tutor writing a short weekly learning-journal note for a beginner (JLPT N5, Minna no Nihongo lessons 1-5, goal: work in Japan). Use plain English, warm but direct, no fluff.
+  const prompt=`You are a Japanese tutor writing a short weekly learning-journal note for a beginner (JLPT N5, studying with Genki, goal: work in Japan). Use plain English, warm but direct, no fluff.
 This week: ${mins(now.sec)} active minutes over ${now.days} days. Accuracy: ${fmt(now)}.
 Last week: ${mins(prev.sec)} minutes over ${prev.days} days. Accuracy: ${fmt(prev)}.
 Most-missed items this week: ${topMiss(now,10).map(m=>m.x+" ("+SK[m.k]+")").join(", ")||"none"}.
@@ -1550,19 +1606,18 @@ function vKanji(k){
 
 /* meaning review: shape → meaning */
 let RM=null;
-function startRM(){RM={queue:shuffle(kmDue()),flip:false,done:0}}
 function vKmReview(){
   if(!Object.keys(S.kmsrs||{}).length)return `<section class="card stack"><h2>No kanji to review yet</h2><p class="muted" style="margin:0">Learn ${NEW_PER_DAY} new kanji a day. Each gets a picture hook, then comes back here on a spaced schedule: you see the kanji alone and recall its meaning.</p><a class="btn primary block" href="#learn">Learn today's kanji</a></section>`;
   if(!RM||(!RM.queue.length&&!RM.done))startRM();
   if(!RM.queue.length){const fut=Object.values(S.kmsrs).map(c=>c.due).filter(d=>d>T());const nxt=fut.length?Math.min(...fut):null;
-    return `<section class="card stack" style="text-align:center">${RM.done?`<div class="stamp">おつかれ<br>さまでした<small>${RM.done} KANJI</small></div>`:""}<h2>All caught up</h2><p class="muted" style="margin:0">${nxt?`Next meanings are due ${nxt-T()===1?"tomorrow":"in "+(nxt-T())+" days"}.`:""}</p>${nextBtn()}</section>`}
+    return `<section class="card stack" style="text-align:center">${RM.done?`<div class="stamp">おつかれ<br>さまでした<small>${RM.done} KANJI</small></div>`:""}<h2>${RM.more?`Round done · ${RM.more} still waiting`:"All caught up"}</h2>${RM.more?`<button class="btn block" data-act="rvmore">Another round</button>`:""}<p class="muted" style="margin:0">${nxt?`Next meanings are due ${nxt-T()===1?"tomorrow":"in "+(nxt-T())+" days"}.`:""}</p>${nextBtn()}</section>`}
   const k=RM.queue[0],c=S.kmsrs[k],w=firstWord(k);
   return `<section class="card stack">
     <div class="drill-head"><span>What does it mean? Say it out loud.</span><span class="num">${RM.queue.length} left</span></div>
     <div class="genko big1"><span>${k}</span></div>
     ${RM.flip?`<div class="kmans"><h2>${esc(KJ[k][0])}</h2><div class="muted small">On ${esc(KJ[k][1]||"–")} · Kun ${esc(KJ[k][2]||"–")}</div></div>${partsHtml(k)}${hookBlock(k)}
       ${w?`<div class="w"><div><div class="j">${wordMk(w,1)}</div><div class="m">${esc(w[2])}</div></div>${sayBtn(w[0].replace(/～/g,""))}</div>`:""}
-      <div class="grades">${[["Again","g0"],["Hard","g1"],["Good","g2"],["Easy","g3"]].map((g,i)=>`<button class="${g[1]}" data-act="kmgrade" data-g="${i}">${g[0]}<span>${ivlLabel(nextState(c,i))}</span></button>`).join("")}</div>
+      ${gradeBtns(c,"kmgrade")}
       <a class="small" href="${kjHref(k)}">Open ${k}'s page</a>`
     :`<button class="btn primary block" data-act="kmflip">Show meaning</button><p class="muted small" style="margin:0">Stuck? Look for a part you know first (亻 person, 日 sun, 木 tree…), then guess.</p>`}
   </section>`;
@@ -1570,7 +1625,7 @@ function vKmReview(){
 
 /* learn new kanji: 5 a day, hook first, then a recall round */
 let LN=null;
-function startLearn(extra){const pool=ALLK().filter(k=>!(S.kmsrs||{})[k]);const n=extra?NEW_PER_DAY:Math.max(0,NEW_PER_DAY-newToday());LN={list:pool.slice(0,n),i:0,phase:"intro",q:[],res:{}};LN.q=shuffle(LN.list.slice())}
+function startLearn(extra){const pool=ALLK().filter(k=>!(S.kmsrs||{})[k]);const pz=!extra&&paused();const n=extra?NEW_PER_DAY:pz?0:Math.max(0,NEW_PER_DAY-newToday());LN={list:pool.slice(0,n),i:0,phase:"intro",q:[],res:{},paused:pz};LN.q=shuffle(LN.list.slice())}
 function vLearn(){
   if(!LN)startLearn(false);
   const head=`<section class="stack"><a href="#today" class="muted small" style="text-decoration:none">‹ Today</a><div class="eyebrow">New kanji · ${NEW_PER_DAY} a day</div><h1>Learn today's kanji</h1></section>`;
@@ -1578,7 +1633,7 @@ function vLearn(){
   if(!LN.list.length||LN.phase==="done"){
     const got=LN.list.filter(k=>LN.res[k]).length;
     return head+`<section class="card stack" style="text-align:center">${LN.list.length?`<div class="stamp">よく<br>できました<small>${got} / ${LN.list.length}</small></div><h2>${LN.list.length} new kanji learned</h2><div class="kjchips" style="justify-content:center">${LN.list.map(k=>`<a href="${kjHref(k)}" class="deck">${k}</a>`).join("")}</div><p class="muted small" style="margin:0">They come back in Review › Meanings${got<LN.list.length?" (the ones you missed come back today)":" tomorrow"}.</p>`
-      :!remain?`<h2>You've met every kanji in lessons 1–5</h2><p class="muted" style="margin:0">Keep reviewing them. New kanji arrive with lesson 6.</p>`
+      :LN.paused?`<h2>New kanji are paused</h2><p class="muted" style="margin:0">${totalDue()} reviews are waiting. Once they're under ${PAUSE_AT}, new kanji come back. Clearing the backlog first keeps tomorrow light.</p>`:!remain?`<h2>You've met every kanji in these lessons</h2><p class="muted" style="margin:0">Keep reviewing them. New kanji arrive with the next lesson.</p>`
       :`<h2>Today's ${NEW_PER_DAY} are done</h2><p class="muted" style="margin:0">Spacing them out is what makes them stick. Tomorrow brings the next ${Math.min(NEW_PER_DAY,remain)}.</p><button class="btn block" data-act="lnmore">Learn ${Math.min(NEW_PER_DAY,remain)} more anyway</button>`}${nextBtn()}</section>`}
   if(LN.phase==="intro"){const k=LN.list[LN.i],w=firstWord(k);
     return head+`<section class="card stack">
@@ -1607,12 +1662,13 @@ function vFamilies(){
 }
 
 /* Today: one ordered session */
-function tSteps(){const kt=S.kt,remain=ALLK().filter(k=>!(S.kmsrs||{})[k]).length,nl=Math.max(0,Math.min(NEW_PER_DAY-newToday(),remain));
+function tSteps(){const kt=S.kt,remain=ALLK().filter(k=>!(S.kmsrs||{})[k]).length,nl=Math.max(0,Math.min(NEW_PER_DAY-newToday(),remain)),nsl=Math.max(0,Math.min(NEW_SENT_PER_DAY-newSentToday(),sentRemaining()));
   const n=nextChapter().n;
   return [
   {id:"m",label:"Kanji meanings",sub:"shape → meaning",n:kmDue().length,done:!kmDue().length,go:()=>{RV="m";location.hash="review"}},
-  {id:"w",label:"Word review",sub:"vocabulary cards",n:dueIds().length,done:!dueIds().length,go:()=>{RV="w";location.hash="review"}},
-  {id:"new",label:`${NEW_PER_DAY} new kanji`,sub:"picture hook first",n:nl,done:!nl,go:()=>{LN=null;location.hash="learn"}},
+  {id:"w",label:"Sentence review",sub:"words in context",n:dueIds().length+sentDue().length,done:!(dueIds().length+sentDue().length),go:()=>{RV="w";R=null;location.hash="review"}},
+  {id:"ns",label:`${NEW_SENT_PER_DAY} new sentences`,sub:paused()?`Paused until reviews are under ${PAUSE_AT}`:nsl?"one new word each":"Open the next lesson's Patterns to unlock more",n:nsl,done:paused()||!nsl,go:()=>{addNewSentences();RV="w";R=null;location.hash="review"}},
+  {id:"new",label:`${NEW_PER_DAY} new kanji`,sub:paused()?`Paused until reviews are under ${PAUSE_AT}`:"picture hook first",n:nl,done:paused()||!nl,go:()=>{LN=null;location.hash="learn"}},
   {id:"test",label:"Test practice",sub:"8 JLPT/JFT-style questions",n:0,done:!!(S.mockh&&S.mockh[today()]),go:()=>{location.hash="test"}},
   {id:"k",label:"Kanji writing",sub:"書き取り dictation",n:kjDue().length,done:!kjDue().length,go:()=>{RV="k";location.hash="review"}},
   {id:"kt",label:"Daily katakana",sub:"10 real-life words",n:0,done:kt.day===today()&&kt.pos>=kt.set.length,go:()=>{S.ktab="daily";location.hash="kana"}},
@@ -1741,6 +1797,87 @@ function vBackup(){
   </section>`;
 }
 
+/* ===== v9: sentence cards (one new word each), clearer grading, backlog guardrails ===== */
+const NEW_SENT_PER_DAY=10, PAUSE_AT=60, CATCHUP_AT=100, CATCHUP_SIZE=50;
+function sentTarget(c,jp){const pl=plain(jp);let best=null;
+  for(const w of c.words){const f=w[0].replace(/～/g,"");if(!f||(f.length<2&&!/[一-鿿]/.test(f)))continue;
+    if(pl.includes(f)&&(!best||f.length>best[0].replace(/～/g,"").length))best=w}
+  return best}
+function sentPool(){const L=Math.min(CH.length,Math.max(nextChapter().n,mockLesson()));const out=[];
+  CH.slice(0,L).forEach(c=>c.patterns.forEach(p=>p.ex.forEach((e,i)=>{const w=sentTarget(c,e[0]);if(w)out.push({id:p.id+"-"+i,c:c.n,jp:e[0],en:e[1],w})})));
+  return out}
+let SENT_IDX=null;
+function sentById(id){if(!SENT_IDX){SENT_IDX={};CH.forEach(c=>c.patterns.forEach(p=>p.ex.forEach((e,i)=>{const w=sentTarget(c,e[0]);if(w)SENT_IDX[p.id+"-"+i]={id:p.id+"-"+i,c:c.n,jp:e[0],en:e[1],w}})))}return SENT_IDX[id]}
+function sentDue(){const t=T();return Object.keys(S.ssrs||{}).filter(id=>S.ssrs[id].due<=t&&sentById(id))}
+const newSentToday=()=>(S.newS&&S.newS[today()])||0;
+function totalDue(){return dueIds().length+sentDue().length+kmDue().length+kjDue().length}
+const paused=()=>totalDue()>PAUSE_AT;
+function addNewSentences(){if(paused())return 0;S.ssrs=S.ssrs||{};S.newS=S.newS||{};
+  const room=NEW_SENT_PER_DAY-newSentToday();if(room<=0)return 0;
+  const fresh=sentPool().filter(s=>!S.ssrs[s.id]).slice(0,room);
+  fresh.forEach(s=>{S.ssrs[s.id]={due:T(),ivl:0,ease:2.5,reps:0}});
+  S.newS[today()]=newSentToday()+fresh.length;R=null;save();return fresh.length}
+function sentRemaining(){return sentPool().filter(s=>!(S.ssrs||{})[s.id]).length}
+
+/* grading: Forgot / Got it / Too easy. "Too easy" is always longer than "Got it". */
+function nextState(c0,g){
+  if(g===3){const gd=nextStateBase(c0,2).ivl,r=nextStateBase(c0,3);if(r.ivl<=gd){r.ivl=gd+1;r.due=T()+r.ivl}return r}
+  return nextStateBase(c0,g)}
+function whenLbl(c){return c.ivl===0?"see it again today":c.ivl===1?"back tomorrow":c.ivl<30?`back in ${c.ivl} days`:`back in ${Math.round(c.ivl/30)} mo`}
+function gradeBtns(c,act){return `<div class="grades g3col">${[["Forgot",0,"g0"],["Got it",2,"g2"],["Too easy",3,"g3"]].map(([l,g,cl])=>`<button class="${cl}" data-act="${act}" data-g="${g}">${l}<span>${whenLbl(nextState(c,g))}</span></button>`).join("")}</div>`}
+
+/* review queue: words + sentences, with catch-up mode */
+function catchup(ids,dueOf){if(ids.length<=CATCHUP_AT)return{q:shuffle(ids),more:0};
+  const s=ids.slice().sort((a,b)=>dueOf(a)-dueOf(b));return{q:shuffle(s.slice(0,CATCHUP_SIZE)),more:s.length-CATCHUP_SIZE}}
+function startReview(){const ids=dueIds().map(x=>"w:"+x).concat(sentDue().map(x=>"s:"+x));
+  const cu=catchup(ids,k=>(k[0]==="w"?S.srs[k.slice(2)]:S.ssrs[k.slice(2)]).due);R={queue:cu.q,more:cu.more,flipped:false,done:0}}
+function startRM(){const cu=catchup(kmDue(),k=>S.kmsrs[k].due);RM={queue:cu.q,more:cu.more,flip:false,done:0}}
+function vReview(){
+  const wd=dueIds().length+sentDue().length,kd=kjDue().length,md=kmDue().length,b=(id,l,n)=>`<button data-act="rvseg" data-s="${id}" aria-pressed="${RV===id}">${l}${n?` · ${n}`:""}</button>`;
+  return `<section class="stack"><h1>Review</h1><div class="seg" style="--n:3" role="group" aria-label="Deck">${b("m","Meanings",md)}${b("w","Sentences",wd)}${b("k","Writing",kd)}</div></section>`
+    +(totalDue()>CATCHUP_AT?`<p class="small" style="margin:0;color:var(--ai)">Catch-up mode: ${totalDue()} reviews are waiting, so each round shows the ${CATCHUP_SIZE} most overdue first. New cards are paused until you're under ${PAUSE_AT}.</p>`:"")
+    +(RV==="k"?vKjReview():RV==="m"?vKmReview():vWordReview());
+}
+function vWordReview(){
+  const hasAny=Object.keys(S.srs).length||Object.keys(S.ssrs||{}).length;
+  const canAdd=!paused()&&newSentToday()<NEW_SENT_PER_DAY&&sentRemaining();
+  if(!hasAny)return `<section class="card stack"><h2>No sentence cards yet</h2><p class="muted" style="margin:0">Each card is one sentence from your lessons with one new word in it. You read the sentence, recall the word, then flip.</p>${canAdd?`<button class="btn primary block" data-act="addsent">Add today's ${NEW_SENT_PER_DAY} sentences</button>`:""}</section>`;
+  if(!R||(!R.queue.length&&!R.done))startReview();
+  if(!R.queue.length){
+    const fut=Object.values(S.srs).concat(Object.values(S.ssrs||{})).map(c=>c.due).filter(d=>d>T());const nxt=fut.length?Math.min(...fut):null;
+    return `<section class="card stack" style="text-align:center">${R.done?`<div class="stamp">おつかれ<br>さまでした<small>${R.done} CARDS</small></div>`:""}<h2>${R.more?`Round done · ${R.more} still waiting`:"All caught up"}</h2>
+      <p class="muted" style="margin:0">${R.more?"Do another round now, or leave them for tomorrow.":nxt?`Next cards are due ${nxt-T()===1?"tomorrow":"in "+(nxt-T())+" days"}.`:""}</p>
+      ${R.more?`<button class="btn block" data-act="rvmore">Another round</button>`:""}
+      ${canAdd?`<button class="btn block" data-act="addsent">Add today's ${NEW_SENT_PER_DAY-newSentToday()} new sentences</button>`:""}${nextBtn()}</section>`;
+  }
+  const key=R.queue[0],typ=key[0],id=key.slice(2);
+  if(typ==="w"){const w=wordById(id),c=S.srs[id];
+    return `<section class="card stack">
+    <div class="drill-head"><span>Word · 第${id.split("-")[0]}課</span><span class="num">${R.queue.length} left</span></div>
+    <div class="flash"><div class="big" style="font-size:${Math.min(96,Math.floor(290/[...w[0]].length))}px">${R.flipped?wordMk(w,1):esc(w[0])}</div>
+      ${R.flipped?`<div class="mean">${esc(w[2])}</div>`:""}${sayBtn(w[0].replace(/～/g,""))}</div>
+    ${R.flipped?gradeBtns(c,"grade"):`<button class="btn primary block" data-act="flip">Show meaning</button><p class="muted small" style="margin:0">Say the meaning out loud before you flip.</p>`}
+  </section>`}
+  const s=sentById(id),c=S.ssrs[id],f=s.w[0].replace(/～/g,""),isNew=c.reps===0&&c.ivl===0;
+  return `<section class="card stack">
+    <div class="drill-head"><span>${isNew?"New sentence":"Sentence"} · 第${s.c}課</span><span class="num">${R.queue.length} left</span></div>
+    <div class="sq">${mkFocus(s.jp,f,R.flipped)}</div>
+    <div class="sfocus"><span class="muted small">New word</span><b>${R.flipped?wordMk(s.w,1):esc(f)}</b>${R.flipped?`<span>${esc(s.w[2])}</span>`:""}</div>
+    ${R.flipped?`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="muted small">${esc(s.en)}</span>${sayBtn(s.jp)}</div>${gradeBtns(c,"grade")}`
+      :`${sayBtn(s.jp)}<button class="btn primary block" data-act="flip">Show meaning</button><p class="muted small" style="margin:0">Read the whole sentence out loud, then say what the new word means.</p>`}
+  </section>`;
+}
+/* underline the new word inside the sentence; on the front, its furigana stays hidden */
+function mkFocus(jp,f,showR){
+  const gs=groupsOf(jp),R2=g=>showR?`<ruby>${esc(g.b)}<rt>${esc(g.r)}</rt></ruby>`:esc(g.b);
+  for(const g of gs){const at=f.indexOf(g.b);if(at<0)continue;const pre=f.slice(0,at),post=f.slice(at+g.b.length);
+    if(jp.slice(g.i-pre.length,g.i)===pre&&jp.slice(g.i+g.len).startsWith(post)){const st=g.i-pre.length,en=g.i+g.len+post.length;
+      return mk(jp.slice(0,st))+`<u class="tgt">${esc(pre)}${R2(g)}${esc(post)}</u>`+mk(jp.slice(en))}}
+  const i=jp.indexOf(f);if(i>=0)return mk(jp.slice(0,i))+`<u class="tgt">${esc(f)}</u>`+mk(jp.slice(i+f.length));
+  const kj=[...f].find(c=>/[一-鿿]/.test(c)),g=kj&&gs.find(g=>g.b.includes(kj));
+  if(g)return mk(jp.slice(0,g.i))+`<u class="tgt">${R2(g)}</u>`+mk(jp.slice(g.i+g.len));
+  return mk(jp)}
+
 /* ============ EVENTS ============ */
 document.addEventListener("click",e=>{
   const el=e.target.closest("[data-act]");if(!el)return;
@@ -1809,8 +1946,10 @@ document.addEventListener("click",e=>{
   if(a==="check"){const d=D.items[D.i];finishItem(d.built.every((ti,k)=>d.tk[ti]===d.tk[k]));return}
   if(a==="next"){D.i++;D.state="ask";render();return}
   if(a==="redrill"){startDrill(+el.dataset.n);render();return}
-  if(a==="flip"){R.flipped=true;render();const w=wordById(R.queue[0]);say(w[0].replace(/～/g,""));return}
-  if(a==="grade"){const g=+el.dataset.g,id=R.queue.shift();logA("vocab",g>0,wordById(id)[0]);S.srs[id]=nextState(S.srs[id],g);if(g===0)R.queue.push(id);R.done++;R.flipped=false;markDay();save();render();return}
+  if(a==="flip"){R.flipped=true;render();const key=R.queue[0];if(key[0]==="w"){const w=wordById(key.slice(2));say(w[0].replace(/～/g,""))}else{const st=sentById(key.slice(2));if(st)say(st.w[0].replace(/～/g,""))}return}
+  if(a==="addsent"){const n=addNewSentences();toast(n?`Added ${n} new sentences.`:paused()?`Paused: clear reviews below ${PAUSE_AT} first.`:"No new sentences left for now.");RV="w";R=null;render();return}
+  if(a==="rvmore"){if(RV==="m")RM=null;else R=null;render();window.scrollTo(0,0);return}
+  if(a==="grade"){const g=+el.dataset.g,key=R.queue.shift(),typ=key[0],id=key.slice(2);if(typ==="w"){logA("vocab",g>0,wordById(id)[0]);S.srs[id]=nextState(S.srs[id],g)}else{const st=sentById(id);logA("sent",g>0,st?st.w[0]:id);S.ssrs[id]=nextState(S.ssrs[id],g)}if(g===0)R.queue.push(key);R.done++;R.flipped=false;markDay();save();render();return}
   if(a==="kset"){const id=el.dataset.id;S.ksets=S.ksets.includes(id)?S.ksets.filter(x=>x!==id):S.ksets.concat(id);save();if(K&&K.set.id===id)K=null;render();return}
   if(a==="kmode"){S.kmode=S.kmode==="k2r"?"r2k":"k2r";save();newKana();render();return}
   if(a==="kpick"){const o=K.opts[+el.dataset.i];K.picked=o;logA("kana",o===K.ans,K.it[0]+" ("+K.it[1]+")");const k=K.it[0];const st=S.kana[k]||[0,0];if(o===K.ans){st[0]++}else st[1]++;S.kana[k]=st;markDay();save();render();if(o===K.ans){say(K.it[0]);setTimeout(()=>{if(K&&K.picked!==null&&route().v==="kana"){newKana();render()}},650)}return}
@@ -1820,7 +1959,7 @@ let noteT=null;
 document.addEventListener("change",e=>{const n=e.target.dataset&&e.target.dataset.wsel;if(!n)return;const sel=SEL[n]=SEL[n]||new Set(),i=+e.target.value;if(e.target.checked)sel.add(i);else sel.delete(i);const b=document.getElementById("addBtn");if(b){b.disabled=!sel.size;b.textContent=`Add selected (${sel.size})`}});
 let jnT=null,mnT=null;
 document.addEventListener("input",e=>{const mk2=e.target.dataset&&e.target.dataset.mymn;if(mk2){S.mymn[mk2]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const jn=e.target.dataset&&e.target.dataset.jnote;if(jn){S.log=S.log||{};if(!S.log[jn])S.log[jn]={sec:0,a:{},miss:{},n:{}};S.log[jn].note=e.target.value;clearTimeout(jnT);jnT=setTimeout(save,700);return}const tn=e.target.dataset&&e.target.dataset.talk;if(tn){tk(+tn).draft=e.target.value;return}const id=e.target.dataset&&e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;clearTimeout(noteT);noteT=setTimeout(save,700)});
-window.addEventListener("hashchange",()=>{const r=route();P=null;if(r.v==="review"){if(R&&!R.queue.length)R=null;if(RK&&!RK.queue.length)RK=null;if(RM&&!RM.queue.length)RM=null;const has={m:kmDue().length,w:dueIds().length,k:kjDue().length};if(!has[RV]){const f=["m","w","k"].find(x=>has[x]);if(f)RV=f}}if(r.v==="learn"&&LN&&LN.phase==="done")LN=null;render();window.scrollTo(0,0)});
+window.addEventListener("hashchange",()=>{const r=route();P=null;if(r.v==="review"){if(R&&!R.queue.length)R=null;if(RK&&!RK.queue.length)RK=null;if(RM&&!RM.queue.length)RM=null;const has={m:kmDue().length,w:dueIds().length+sentDue().length,k:kjDue().length};if(!has[RV]){const f=["m","w","k"].find(x=>has[x]);if(f)RV=f}}if(r.v==="learn"&&LN&&LN.phase==="done")LN=null;render();window.scrollTo(0,0)});
 render();
 </script>
 
