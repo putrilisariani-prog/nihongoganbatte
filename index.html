@@ -553,6 +553,18 @@ rt{color:var(--mist);font-family:var(--f-jp)}
 .dnote summary{cursor:pointer;color:var(--muted);padding:10px 0}
 .dnote p{margin:0 0 10px}
 .drow[hidden],.dgrp[hidden]{display:none}
+
+/* v12 sound */
+.snds{display:flex;flex-direction:column;gap:12px}
+.sndr{display:flex;gap:14px;align-items:flex-start}
+.sndk{font-family:var(--f-min);font-size:24px;color:var(--ai);min-width:64px;padding-top:6px}
+.sndin{width:100%;box-sizing:border-box;font-size:16px;padding:10px 12px}
+.dbd a{color:var(--ai);text-decoration:none;font-family:var(--f-min);font-size:16px;margin-right:4px}
+.rdw{text-align:center;font-family:var(--f-min);font-size:30px;letter-spacing:.06em}
+.rdw u{text-decoration:none;border-bottom:2px solid var(--ai)}
+.dgk{min-width:30px;font-size:20px}
+.dgh{grid-template-columns:minmax(30px,max-content) 1fr auto}
+.seg[style*="--n:4"] button{font-size:14px;white-space:nowrap;padding-left:2px;padding-right:2px;letter-spacing:0}
 </style>
 
 <div class="backdrop" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 900" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
@@ -894,7 +906,7 @@ const KEY="pola-nihongo-v1";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const dayNum=s=>{const[y,m,d]=s.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
 const numDay=n=>{const d=new Date(n*864e5);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")};
-function fresh(){return{v:1,updatedAt:0,settings:{furi:true,rate:0.75,fm:"smart"},srs:{},notes:{},seen:{},drills:{},added:{},kj:{},kjsrs:{},kmsrs:{},mymn:{},newk:{},kmadd:{},mock:null,mockh:{},ssrs:{},newS:{},kq:{},talk:{},kt:{st:{},day:"",set:[],pos:0,score:0,tries:0,rq:[]},ktab:"daily",kana:{},ksets:["shitsu","son","nomenu","mamu","rure"],kmode:"k2r",days:[]}}
+function fresh(){return{v:1,updatedAt:0,settings:{furi:true,rate:0.75,fm:"smart"},srs:{},notes:{},seen:{},drills:{},added:{},kj:{},kjsrs:{},kmsrs:{},rdsrs:{},snd:{},sbank:{},newr:{},mymn:{},newk:{},kmadd:{},mock:null,mockh:{},ssrs:{},newS:{},kq:{},talk:{},kt:{st:{},day:"",set:[],pos:0,score:0,tries:0,rq:[]},ktab:"daily",kana:{},ksets:["shitsu","son","nomenu","mamu","rure"],kmode:"k2r",days:[]}}
 function norm(){S.settings=Object.assign({rate:.75},S.settings||{});if(!S.settings.fm)S.settings.fm=S.settings.furi===false?"off":"smart";S.kt=Object.assign(fresh().kt,S.kt||{});S.kmsrs=S.kmsrs||{};S.mymn=S.mymn||{};S.newk=S.newk||{};const t0=dayNum(today());Object.keys(S.kjsrs||{}).forEach(k=>{if(!S.kmsrs[k])S.kmsrs[k]={due:t0,ivl:0,ease:2.5,reps:0}})}
 const IS_PWA=!!window.POLA_PWA;
 const ART_URL="https://claude.ai/artifact/N916tnmVaPiq4saxtVCKBU";
@@ -987,6 +999,9 @@ function dRow(k){const [m,on,kun]=KJ[k],d=DICT[k],inR=S.kmsrs&&S.kmsrs[k];
 function dGroups(list){
   if(DG==="cat")return DCAT.map(c=>[c[1],c[2],"",list.filter(k=>DICT[k][0]===c[0])]).filter(g=>g[3].length);
   if(DG==="freq")return DTIER.map(t=>[dots(t[0],3),t[1],t[2],list.filter(k=>dTier(k)===t[0]).sort((a,b)=>DICT[b][2]-DICT[a][2]||(DICT[a][4]||9999)-(DICT[b][4]||9999))]).filter(g=>g[3].length);
+  if(DG==="snd"){const bs={};list.forEach(k=>{const o=onFirst(k)||"訓";(bs[o]=bs[o]||[]).push(k)});const ks=Object.keys(bs).filter(o=>o!=="訓").sort((a,b)=>bs[b].length-bs[a].length||a.localeCompare(b,"ja"));
+    const g=ks.filter(o=>bs[o].length>1).map(o=>[o,sndKey(o)||"No keyword yet",sndKey(o)?"your keyword":"set one on any of these kanji",bs[o]]);
+    const solo=ks.filter(o=>bs[o].length===1).map(o=>bs[o][0]);if(solo.length)g.push(["・","One kanji each","The sound is shown on each row",solo]);if(bs["訓"])g.push(["訓","Kun reading only","No on-reading",bs["訓"]]);return g}
   const by={};list.forEach(k=>{(by[DICT[k][1]]=by[DICT[k][1]]||[]).push(k)});
   const keys=Object.keys(by).sort((a,b)=>by[b].length-by[a].length);
   const big=keys.filter(r=>by[r].length>1).map(r=>[DRAD[r][0],DRAD[r][1],by[r].length+" kanji",by[r]]);
@@ -1002,14 +1017,15 @@ function vDict(){
     <div class="eyebrow">字典 · Kanji dictionary</div><h1>Every N5 kanji</h1>
     <p class="muted small" style="margin:0">Tap a kanji for its picture hook, stroke order, writing practice and example words. Dots show how often it appears in N5 vocabulary. Search looks through every kanji in the app, N4 ones included.</p>
     <input class="ans" id="dictQ" type="search" inputmode="search" autocomplete="off" placeholder="Search: 医, doctor, いしゃ, money…" aria-label="Search kanji">
-    <div class="seg" style="--n:3" role="group" aria-label="Group by">
+    <div class="seg" style="--n:4" role="group" aria-label="Group by">
       <button data-act="dictg" data-g="cat" aria-pressed="${DG==="cat"}">Topic</button>
       <button data-act="dictg" data-g="rad" aria-pressed="${DG==="rad"}">Radical</button>
+      <button data-act="dictg" data-g="snd" aria-pressed="${DG==="snd"}">Sound</button>
       <button data-act="dictg" data-g="freq" aria-pressed="${DG==="freq"}">Frequency</button>
     </div>
     <div class="row" style="gap:6px"><button class="chip-btn" data-act="dictl" data-l="n5" aria-pressed="${DL==="n5"}">N5 · ${n5}</button><button class="chip-btn" data-act="dictl" data-l="all" aria-pressed="${DL==="all"}">N5 + lesson kanji · ${nAll}</button><span class="muted small num" id="dictN" style="margin-left:auto"></span></div>
   </section>
-  ${groups.map(g=>`<section class="dgrp"><div class="dgh"><span class="dgk">${g[0]}</span><span><span class="dgt">${esc(g[1])}</span>${g[2]?`<span class="hs">${esc(g[2])}</span>`:""}</span><span class="muted small num dgc"></span></div><nav class="hl">${g[3].map(k=>DG==="rad"&&g[1]==="One kanji each"?dRow(k).replace('<span class="hs">',`<span class="hs">radical ${DRAD[DICT[k][1]][0]} ${esc(DRAD[DICT[k][1]][1])} · `):dRow(k)).join("")}</nav></section>`).join("")}
+  ${groups.map(g=>`<section class="dgrp"><div class="dgh"><span class="dgk">${g[0]}</span><span><span class="dgt">${esc(g[1])}</span>${g[2]?`<span class="hs">${esc(g[2])}</span>`:""}</span><span class="muted small num dgc"></span></div><nav class="hl">${g[3].map(k=>DG==="snd"?dRow(k).replace('<span class="hs">',`<span class="hs">${g[0]==="・"?esc(onFirst(k))+" · ":""}${PHON[k]?"sound part "+PHON[k][0]+" · ":""}`):DG==="rad"&&g[1]==="One kanji each"?dRow(k).replace('<span class="hs">',`<span class="hs">radical ${DRAD[DICT[k][1]][0]} ${esc(DRAD[DICT[k][1]][1])} · `):dRow(k)).join("")}</nav></section>`).join("")}
   <p class="muted small" id="dictNone" hidden>No kanji match. Try the English meaning or a reading in hiragana.</p>
   <details class="dnote"><summary class="small">How “frequency” is measured</summary><p class="muted small">JLPT does not publish which kanji appeared in past tests, so no honest per-kanji test count exists. The closest public proxy is the old official N5 word list (4級, still the list most textbooks follow): the more N5 words use a kanji, the more often it turns up in reading questions. Each kanji page also shows its newspaper rank (out of 2,500 common kanji) as a second signal.</p></details>`}
 function dFilter(){const el=document.getElementById("dictQ");if(!el)return;DQ=el.value;const q=kata2hira(DQ.trim().toLowerCase());let n=0;
@@ -1022,12 +1038,59 @@ function dictCard(k,words){const d=DICT[k];if(!d)return"";const cat=DCAT.find(c=
   const row=(jp,ru,m,meta,bd,say)=>`<div class="w dex"><div style="min-width:0"><div class="j">${ru}</div><div class="m">${esc(m)}${meta}</div>${bd?`<div class="dbd">${esc(bd)}</div>`:""}</div>${sayBtn(say)}</div>`;
   const a=lw.map(([w,n])=>row(w[0],wordMk(w,1),w[2],` · 第${n}課`,dBd(w[0]),w[0].replace(/～/g,"")));
   const b=d[6].filter(e=>!seen.has(e[0])).slice(0,Math.max(2,6-a.length)).map(([w,r,m,lv,bd])=>row(w,w===r?esc(w):rubyH(esc(w),esc(r),1),m,lv?` · N${lv}`:"",bd,r));
-  return `<section class="card stack"><span class="eyebrow">2 · Words with ${k}</span>
+  return `<section class="card stack"><span class="eyebrow">3 · Words with ${k}</span>
     ${d[7]?`<p class="dmean"><b>Meaning note.</b> ${esc(d[7])}</p>`:""}
     <div class="words">${a.join("")}${b.join("")}</div>
     <p class="muted small" style="margin:0">The grey line splits a word into its kanji. Most kanji keep their core meaning in every pair; a meaning note appears when one doesn't.</p>
     <div class="dfacts"><div><span class="dfl">Radical</span><span><b class="dfk">${rd[0]}</b> ${esc(rd[1])}</span></div><div><span class="dfl">Topic</span><span>${esc(cat?cat[2]:"")}</span></div><div><span class="dfl">Level</span><span>${lvTag(k)} · ${KJ[k][5].length} strokes</span></div><div><span class="dfl">Frequency</span><span>${dots(dTier(k),3)}<span class="muted small">${d[2]} N5 word${d[2]===1?"":"s"} · ${d[3]} N4 · newspaper #${d[4]||"–"}</span></span></div></div>
     <a class="small" href="#dict">Open the kanji dictionary</a>
+  </section>`}
+
+/* ===== v12: sound hooks, sound families, reading deck ===== */
+const PHON={"何":["可","カ","河 歌"],"校":["交","コウ","効"],"時":["寺","ジ","持 侍"],"聞":["門","モン","問"],"語":["吾","ゴ","悟"],"誌":["志","シ",""],"階":["皆","カイ",""],"室":["至","シ",""],"務":["矛","ム","霧"],"起":["己","キ","記 紀"],"昨":["乍","サ","作"],"勉":["免","メン",""],"晩":["免","メン",""],"働":["動","ドウ",""],"飯":["反","ハン","坂 板 販"],"機":["幾","キ",""],"週":["周","シュウ",""],"気":["气","キ","汽"],"新":["辛","シン",""],"間":["門","モン",""]};
+const NEW_READ_PER_DAY=5;
+const onList=k=>String(KJ[k][1]||"").split(/[・、,\s]+/).map(x=>x.replace(/[()（）]/g,"").trim()).filter(Boolean);
+const onFirst=k=>onList(k)[0]||"";
+const appKanji=()=>[...DORDER].filter(k=>KJ[k]);
+function sameSound(snd,k){return appKanji().filter(x=>x!==k&&onList(x).includes(snd))}
+function sndKey(snd){return(S.sbank&&S.sbank[snd]&&S.sbank[snd].trim())||""}
+function soundCard(k){const ons=onList(k),own=(S.snd&&S.snd[k])||"",ph=PHON[k],hx=dHex(k);
+  return `<section class="card stack"><span class="eyebrow">2 · Hear it</span>
+    <p class="muted small" style="margin:0">Give each sound one keyword and reuse it everywhere (ギン = gin-coins). Then make one scene that holds the meaning <i>and</i> the keyword.</p>
+    ${ons.length?`<div class="snds">${ons.map(o=>{const fam=sameSound(o,k);return `<div class="sndr"><span class="sndk">${esc(o)}</span><div style="min-width:0;flex:1"><input class="ans sndin" data-sbank="${esc(o)}" value="${esc(sndKey(o))}" placeholder="Keyword for ${esc(o)} (used on every kanji)" aria-label="Keyword for ${esc(o)}">${fam.length?`<div class="dbd">Same sound: ${fam.map(x=>`<a href="#kanji-${dHex(x)}">${x}</a>`).join(" ")}</div>`:""}</div></div>`}).join("")}</div>`:`<p class="muted small" style="margin:0">This kanji has no on-reading; remember its kun word instead: ${esc(KJ[k][2]||"")}.</p>`}
+    ${ph?`<p class="dmean"><b>Sound part.</b> ${k} contains ${ph[0]}, which gives the sound ${ph[1]}.${ph[2]?` Same part, same sound: ${ph[2]}.`:""}</p>`:""}
+    <label class="small" for="snd-${hx}" style="font-weight:700">Your sound hook</label>
+    <textarea class="ans" id="snd-${hx}" data-snd="${k}" rows="2" placeholder="${esc(sndPh(k))}">${esc(own)}</textarea>
+  </section>`}
+function sndPh(k){const o=onFirst(k),kw=o&&sndKey(o);return kw?`e.g. ${KJ[k][0].split(",")[0]} + ${kw} → one scene, read ${o}`:"e.g. silver → a stack of gin-coins, read ギン"}
+/* reading deck */
+function rdSync(){S.rdsrs=S.rdsrs||{};S.newr=S.newr||{};const t=today();let n=S.newr[t]||0;if(paused())return;
+  const ad=S.kmadd||{};const cand=Object.keys(S.kmsrs||{}).filter(k=>KJ[k]&&!S.rdsrs[k]&&S.kmsrs[k].reps>=1).sort((a,b)=>(ad[a]||0)-(ad[b]||0));
+  for(const k of cand){if(n>=NEW_READ_PER_DAY)break;S.rdsrs[k]={due:T(),ivl:0,ease:2.5,reps:0};n++}S.newr[t]=n}
+function rdDue(){const t=T();return Object.keys(S.rdsrs||{}).filter(k=>KJ[k]&&S.rdsrs[k].due<=t)}
+function rdAnchor(k){const c=[];CH.forEach(ch=>ch.words.forEach(w=>{if(w[0].includes(k))c.push([w[0].replace(/～/g,""),w[1],w[2]])}));(DICT[k]?DICT[k][6]:[]).forEach(e=>c.push([e[0],e[1],e[2]]));
+  const snds=[...onList(k).map(o=>kata2hira(o)),...String(KJ[k][2]||"").split(/[・、,\s]+/).map(x=>x.replace(/[(（].*$/,"").replace(/[.\-]/g,"").trim())].filter(x=>x.length);
+  const dv=x=>x.normalize("NFD").replace(/[\u3099\u309a]/g,"").normalize("NFC"),vs=[];snds.forEach(x=>{vs.push(dv(x));if(/[つくちき]$/.test(x))vs.push(dv(x.slice(0,-1)+"っ"))});
+  c.forEach(w=>{w[0]=w[0].replace(/～/g,"");w[1]=w[1].replace(/～/g,"")});
+  return c.find(w=>w[0]!==w[1]&&vs.some(s=>dv(w[1]).includes(s)))||(onFirst(k)?[k,kata2hira(onFirst(k)),KJ[k][0]]:c[0]||null)}
+let RD=null;
+function startRD(){rdSync();save();const cu=catchup(rdDue(),k=>S.rdsrs[k].due);RD={queue:cu.q,more:cu.more,flip:false,done:0}}
+function vRdReview(){
+  if(!RD||(!RD.queue.length&&!RD.done))startRD();
+  if(!Object.keys(S.rdsrs||{}).length)return `<section class="card stack"><h2>No readings yet</h2><p class="muted" style="margin:0">A kanji joins this deck once you've got its meaning right in Meanings, up to ${NEW_READ_PER_DAY} a day. Here you see the shape and say its sound.</p></section>`;
+  if(!RD.queue.length){const fut=Object.values(S.rdsrs).map(c=>c.due).filter(d=>d>T());const nxt=fut.length?Math.min(...fut):null;
+    return `<section class="card stack" style="text-align:center">${RD.done?`<div class="stamp">おつかれ<br>さまでした<small>${RD.done} READINGS</small></div>`:""}<h2>${RD.more?`Round done · ${RD.more} still waiting`:"All caught up"}</h2>${RD.more?`<button class="btn block" data-act="rdmore">Another round</button>`:""}<p class="muted" style="margin:0">${nxt?`Next readings are due ${nxt-T()===1?"tomorrow":"in "+(nxt-T())+" days"}.`:""}</p>${nextBtn()}</section>`}
+  const k=RD.queue[0],c=S.rdsrs[k],a=rdAnchor(k),own=S.snd&&S.snd[k]&&S.snd[k].trim();
+  const aw=a?esc(a[0]).split(k).join(`<u>${k}</u>`):"";
+  return `<section class="card stack">
+    <div class="drill-head"><span>How is it read? Say it out loud.</span><span class="num">${RD.queue.length} left</span></div>
+    <div class="genko big1"><span>${k}</span></div>
+    ${a?`<div class="rdw">${aw}</div>`:""}
+    ${RD.flip?`<div class="kmans">${a?`<h2>${esc(a[1])}</h2><div class="muted small">${esc(a[2])}</div>`:""}<div class="muted small" style="margin-top:6px">On ${esc(KJ[k][1]||"–")} · Kun ${esc(KJ[k][2]||"–")} · ${esc(KJ[k][0])}</div></div>
+      ${own?`<p class="mn"><b class="small">Your sound hook</b><br>${esc(own)}</p>`:onList(k).some(sndKey)?`<p class="mn">${onList(k).filter(sndKey).map(o=>`${esc(o)} = ${esc(sndKey(o))}`).join(" · ")}</p>`:`<p class="muted small" style="margin:0">No sound hook yet. Add one on <a href="${kjHref(k)}">${k}'s page</a>.</p>`}
+      ${PHON[k]?`<p class="muted small" style="margin:0">Sound part ${PHON[k][0]} → ${PHON[k][1]}</p>`:""}
+      ${gradeBtns(c,"rdgrade")}`
+    :`<button class="btn primary block" data-act="rdflip">Show reading</button><p class="muted small" style="margin:0">Say the sound first, then the meaning. Stuck? Look for a sound part you know (寺 ジ, 交 コウ, 反 ハン).</p>`}
   </section>`}
 
 /* ============ ROUTER ============ */
@@ -1695,15 +1758,16 @@ function vKanji(k){
     <label class="small" for="mymn-${k.codePointAt(0).toString(16)}" style="font-weight:700">Your own hook (optional)</label>
     <textarea class="ans" id="mymn-${k.codePointAt(0).toString(16)}" data-mymn="${k}" rows="2" placeholder="Your own picture or scene. It replaces the app's hook in your reviews.">${esc(own)}</textarea>
   </section>
-  ${DICT[k]?dictCard(k,words):words.length?`<section class="card stack"><span class="eyebrow">2 · In words you know</span><div class="words">${words.map(([w,n])=>`<div class="w"><div><div class="j">${wordMk(w,1)}</div><div class="m">${esc(w[2])} · 第${n}課</div></div>${sayBtn(w[0].replace(/～/g,""))}</div>`).join("")}</div></section>`:""}
+  ${soundCard(k)}
+  ${DICT[k]?dictCard(k,words):words.length?`<section class="card stack"><span class="eyebrow">3 · In words you know</span><div class="words">${words.map(([w,n])=>`<div class="w"><div><div class="j">${wordMk(w,1)}</div><div class="m">${esc(w[2])} · 第${n}課</div></div>${sayBtn(w[0].replace(/～/g,""))}</div>`).join("")}</div></section>`:""}
   <section class="card stack">
-    <div class="row" style="justify-content:space-between"><span class="eyebrow">3 · Stroke order</span>
+    <div class="row" style="justify-content:space-between"><span class="eyebrow">4 · Stroke order</span>
       <div class="row" style="gap:6px"><button class="chip-btn" data-act="kjcolor" aria-pressed="${kjColor}">Colours</button><button class="chip-btn" data-act="kjcount" aria-pressed="${kjCount}">Count aloud</button><button class="chip-btn" data-act="kjplay">▶ Replay</button></div></div>
     <div class="stage">${kjSvg(k,"anim")}</div>
     <p class="muted small" style="margin:0">Draw the picture in the air with your finger while it counts いち、に、さん… (空書き, sora-gaki). Colours match the parts above.</p>
   </section>
   <section class="card stack" id="practice">
-    <div class="row" style="justify-content:space-between"><span class="eyebrow">4 · Write it</span><button class="chip-btn" data-act="prreset">Restart</button></div>
+    <div class="row" style="justify-content:space-between"><span class="eyebrow">5 · Write it</span><button class="chip-btn" data-act="prreset">Restart</button></div>
     <div class="steps">${steps.map((s,i)=>`<span class="step ${i<KP.step?"done":i===KP.step?"cur":""}">${i+1} · ${s}</span>`).join("")}</div>
     ${KP.step<3?writerHtml(k):`<div class="stack" style="text-align:center"><div class="stamp">よく<br>できました<small>3 STEPS</small></div><p style="margin:0">${KP.added?"Its 書き取り card arrives in Review › Writing tomorrow.":"Its 書き取り card is in Review › Writing."}</p><button class="btn" data-act="prreset">Practice again</button></div>`}
     <p class="muted small" style="margin:0">Say the meaning while you trace: "rest, rest, rest". Writing then strengthens the picture instead of replacing it.</p>
@@ -1773,6 +1837,7 @@ function tSteps(){const kt=S.kt,remain=ALLK().filter(k=>!(S.kmsrs||{})[k]).lengt
   const n=nextChapter().n;
   return [
   {id:"m",label:"Kanji meanings",sub:"shape → meaning",n:kmDue().length,done:!kmDue().length,go:()=>{RV="m";location.hash="review"}},
+  {id:"r",label:"Kanji readings",sub:"shape → sound",n:(rdSync(),rdDue().length),done:!rdDue().length,go:()=>{RV="r";RD=null;location.hash="review"}},
   {id:"w",label:"Sentence review",sub:"words in context",n:dueIds().length+sentDue().length,done:!(dueIds().length+sentDue().length),go:()=>{RV="w";R=null;location.hash="review"}},
   {id:"ns",label:`${NEW_SENT_PER_DAY} new sentences`,sub:paused()?`Paused until reviews are under ${PAUSE_AT}`:nsl?"one new word each":"Open the next lesson's Patterns to unlock more",n:nsl,done:paused()||!nsl,go:()=>{addNewSentences();RV="w";R=null;location.hash="review"}},
   {id:"new",label:`${NEW_PER_DAY} new kanji`,sub:paused()?`Paused until reviews are under ${PAUSE_AT}`:"picture hook first",n:nl,done:paused()||!nl,go:()=>{LN=null;location.hash="learn"}},
@@ -1917,7 +1982,7 @@ let SENT_IDX=null;
 function sentById(id){if(!SENT_IDX){SENT_IDX={};CH.forEach(c=>c.patterns.forEach(p=>p.ex.forEach((e,i)=>{const w=sentTarget(c,e[0]);if(w)SENT_IDX[p.id+"-"+i]={id:p.id+"-"+i,c:c.n,jp:e[0],en:e[1],w}})))}return SENT_IDX[id]}
 function sentDue(){const t=T();return Object.keys(S.ssrs||{}).filter(id=>S.ssrs[id].due<=t&&sentById(id))}
 const newSentToday=()=>(S.newS&&S.newS[today()])||0;
-function totalDue(){return dueIds().length+sentDue().length+kmDue().length+kjDue().length}
+function totalDue(){return dueIds().length+sentDue().length+kmDue().length+kjDue().length+rdDue().length}
 const paused=()=>totalDue()>PAUSE_AT;
 function addNewSentences(){if(paused())return 0;S.ssrs=S.ssrs||{};S.newS=S.newS||{};
   const room=NEW_SENT_PER_DAY-newSentToday();if(room<=0)return 0;
@@ -1940,10 +2005,10 @@ function startReview(){const ids=dueIds().map(x=>"w:"+x).concat(sentDue().map(x=
   const cu=catchup(ids,k=>(k[0]==="w"?S.srs[k.slice(2)]:S.ssrs[k.slice(2)]).due);R={queue:cu.q,more:cu.more,flipped:false,done:0}}
 function startRM(){const cu=catchup(kmDue(),k=>S.kmsrs[k].due);RM={queue:cu.q,more:cu.more,flip:false,done:0}}
 function vReview(){
-  const wd=dueIds().length+sentDue().length,kd=kjDue().length,md=kmDue().length,b=(id,l,n)=>`<button data-act="rvseg" data-s="${id}" aria-pressed="${RV===id}">${l}${n?` · ${n}`:""}</button>`;
-  return `<section class="stack"><h1>Review</h1><div class="seg" style="--n:3" role="group" aria-label="Deck">${b("m","Meanings",md)}${b("w","Sentences",wd)}${b("k","Writing",kd)}</div></section>`
+  rdSync();const wd=dueIds().length+sentDue().length,kd=kjDue().length,md=kmDue().length,rd=rdDue().length,b=(id,l,n)=>`<button data-act="rvseg" data-s="${id}" aria-pressed="${RV===id}">${l}${n?` · ${n}`:""}</button>`;
+  return `<section class="stack"><h1>Review</h1><div class="seg" style="--n:4" role="group" aria-label="Deck">${b("m","Meaning",md)}${b("r","Reading",rd)}${b("w","Sentence",wd)}${b("k","Writing",kd)}</div></section>`
     +(totalDue()>CATCHUP_AT?`<p class="small" style="margin:0;color:var(--ai)">Catch-up mode: ${totalDue()} reviews are waiting, so each round shows the ${CATCHUP_SIZE} most overdue first. New cards are paused until you're under ${PAUSE_AT}.</p>`:"")
-    +(RV==="k"?vKjReview():RV==="m"?vKmReview():vWordReview());
+    +(RV==="k"?vKjReview():RV==="m"?vKmReview():RV==="r"?vRdReview():vWordReview());
 }
 function vWordReview(){
   const hasAny=Object.keys(S.srs).length||Object.keys(S.ssrs||{}).length;
@@ -2001,6 +2066,9 @@ document.addEventListener("click",e=>{
   if(a==="reveal"){const id=el.dataset.id;S.seen[id]=true;logN("rules");markDay();save();const r=document.querySelector(`[data-rule="${id}"]`);r.hidden=false;el.remove();return}
   if(a==="selall"){const n=+el.dataset.n,ch=CH[n-1],sel=SEL[n]=SEL[n]||new Set();const fr=ch.words.map((w,i)=>i).filter(i=>!S.srs[n+"-"+i]);if(fr.every(i=>sel.has(i)))sel.clear();else fr.forEach(i=>sel.add(i));render();return}
   if(a==="addsel"){const n=+el.dataset.n,sel=SEL[n];if(!sel||!sel.size)return;const k=sel.size;addWords(n,[...sel]);sel.clear();R=null;toast(`Added ${k} word${k>1?"s":""}. They're waiting in Review.`);render();return}
+  if(a==="rdflip"){RD.flip=true;render();const w=rdAnchor(RD.queue[0]);if(w)say(w[1]);return}
+  if(a==="rdgrade"){const g=+el.dataset.g,k=RD.queue.shift();logA("kread",g>0,k);S.rdsrs[k]=nextState(S.rdsrs[k],g);if(g===0)RD.queue.push(k);RD.done++;RD.flip=false;markDay();save();render();return}
+  if(a==="rdmore"){RD=null;render();window.scrollTo(0,0);return}
   if(a==="dictg"){DG=el.dataset.g;render();return}
   if(a==="dictl"){DL=el.dataset.l;render();return}
   if(a==="back"){if(history.length>1)history.back();else location.hash="lessons";return}
@@ -2069,7 +2137,7 @@ document.addEventListener("click",e=>{
 let noteT=null;
 document.addEventListener("change",e=>{const n=e.target.dataset&&e.target.dataset.wsel;if(!n)return;const sel=SEL[n]=SEL[n]||new Set(),i=+e.target.value;if(e.target.checked)sel.add(i);else sel.delete(i);const b=document.getElementById("addBtn");if(b){b.disabled=!sel.size;b.textContent=`Add selected (${sel.size})`}});
 let jnT=null,mnT=null;
-document.addEventListener("input",e=>{if(e.target.id==="dictQ"){dFilter();return}const mk2=e.target.dataset&&e.target.dataset.mymn;if(mk2){S.mymn[mk2]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const jn=e.target.dataset&&e.target.dataset.jnote;if(jn){S.log=S.log||{};if(!S.log[jn])S.log[jn]={sec:0,a:{},miss:{},n:{}};S.log[jn].note=e.target.value;clearTimeout(jnT);jnT=setTimeout(save,700);return}const tn=e.target.dataset&&e.target.dataset.talk;if(tn){tk(+tn).draft=e.target.value;return}const id=e.target.dataset&&e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;clearTimeout(noteT);noteT=setTimeout(save,700)});
+document.addEventListener("input",e=>{if(e.target.id==="dictQ"){dFilter();return}const sb=e.target.dataset&&e.target.dataset.sbank;if(sb){S.sbank=S.sbank||{};S.sbank[sb]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const sk=e.target.dataset&&e.target.dataset.snd;if(sk){S.snd=S.snd||{};S.snd[sk]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const mk2=e.target.dataset&&e.target.dataset.mymn;if(mk2){S.mymn[mk2]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const jn=e.target.dataset&&e.target.dataset.jnote;if(jn){S.log=S.log||{};if(!S.log[jn])S.log[jn]={sec:0,a:{},miss:{},n:{}};S.log[jn].note=e.target.value;clearTimeout(jnT);jnT=setTimeout(save,700);return}const tn=e.target.dataset&&e.target.dataset.talk;if(tn){tk(+tn).draft=e.target.value;return}const id=e.target.dataset&&e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;clearTimeout(noteT);noteT=setTimeout(save,700)});
 window.addEventListener("hashchange",()=>{const r=route();P=null;if(r.v==="review"){if(R&&!R.queue.length)R=null;if(RK&&!RK.queue.length)RK=null;if(RM&&!RM.queue.length)RM=null;const has={m:kmDue().length,w:dueIds().length+sentDue().length,k:kjDue().length};if(!has[RV]){const f=["m","w","k"].find(x=>has[x]);if(f)RV=f}}if(r.v==="learn"&&LN&&LN.phase==="done")LN=null;render();window.scrollTo(0,0)});
 render();
 </script>
