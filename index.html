@@ -565,6 +565,28 @@ rt{color:var(--mist);font-family:var(--f-jp)}
 .dgk{min-width:30px;font-size:20px}
 .dgh{grid-template-columns:minmax(30px,max-content) 1fr auto}
 .seg[style*="--n:4"] button{font-size:14px;white-space:nowrap;padding-left:2px;padding-right:2px;letter-spacing:0}
+
+/* v13 write */
+.wsc{font-family:var(--f-min);font-size:30px;color:var(--ai);line-height:1}
+.wsc small{font-size:13px;color:var(--muted);margin-left:2px}
+.wsc.lo{color:var(--muted)}.wsc.mid{color:var(--ink)}
+.wres{display:flex;flex-direction:column;gap:12px}
+.wjp{font-family:var(--f-min);font-size:22px;line-height:1.5}
+.wjs{font-family:var(--f-min);font-size:17px;display:block;overflow-wrap:anywhere}
+.wiss .hrow{grid-template-columns:auto 1fr;align-items:start}
+.wiss s{color:var(--muted)}
+.wrow{display:block}
+.wrow>summary{display:grid;grid-template-columns:44px 1fr;gap:12px;align-items:center;list-style:none;cursor:pointer}
+.wrow>summary::-webkit-details-marker{display:none}
+.wrow>summary .wsc{font-size:22px;text-align:center}
+.wrow[open]>summary{margin-bottom:12px}
+.wrow .wres{margin-bottom:10px}
+.seg[style*="--n:5"] button{font-size:14px;white-space:nowrap;padding-left:2px;padding-right:2px;letter-spacing:0}
+
+/* v14 my words */
+.mwk span{font-size:clamp(48px,16vw,96px)!important;letter-spacing:.02em}
+.mws{font-family:var(--f-min);font-size:20px;line-height:1.6;text-align:center}
+.mws u{text-decoration:none;border-bottom:2px solid var(--ai)}
 </style>
 
 <div class="backdrop" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 900" preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
@@ -906,7 +928,7 @@ const KEY="pola-nihongo-v1";
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const dayNum=s=>{const[y,m,d]=s.split("-").map(Number);return Math.round(Date.UTC(y,m-1,d)/864e5)};
 const numDay=n=>{const d=new Date(n*864e5);return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0")};
-function fresh(){return{v:1,updatedAt:0,settings:{furi:true,rate:0.75,fm:"smart"},srs:{},notes:{},seen:{},drills:{},added:{},kj:{},kjsrs:{},kmsrs:{},rdsrs:{},snd:{},sbank:{},newr:{},mymn:{},newk:{},kmadd:{},mock:null,mockh:{},ssrs:{},newS:{},kq:{},talk:{},kt:{st:{},day:"",set:[],pos:0,score:0,tries:0,rq:[]},ktab:"daily",kana:{},ksets:["shitsu","son","nomenu","mamu","rure"],kmode:"k2r",days:[]}}
+function fresh(){return{v:1,updatedAt:0,settings:{furi:true,rate:0.75,fm:"smart"},srs:{},notes:{},seen:{},drills:{},added:{},kj:{},kjsrs:{},kmsrs:{},sents:[],mw:{},rdsrs:{},snd:{},sbank:{},newr:{},mymn:{},newk:{},kmadd:{},mock:null,mockh:{},ssrs:{},newS:{},kq:{},talk:{},kt:{st:{},day:"",set:[],pos:0,score:0,tries:0,rq:[]},ktab:"daily",kana:{},ksets:["shitsu","son","nomenu","mamu","rure"],kmode:"k2r",days:[]}}
 function norm(){S.settings=Object.assign({rate:.75},S.settings||{});if(!S.settings.fm)S.settings.fm=S.settings.furi===false?"off":"smart";S.kt=Object.assign(fresh().kt,S.kt||{});S.kmsrs=S.kmsrs||{};S.mymn=S.mymn||{};S.newk=S.newk||{};const t0=dayNum(today());Object.keys(S.kjsrs||{}).forEach(k=>{if(!S.kmsrs[k])S.kmsrs[k]={due:t0,ivl:0,ease:2.5,reps:0}})}
 const IS_PWA=!!window.POLA_PWA;
 const ART_URL="https://claude.ai/artifact/N916tnmVaPiq4saxtVCKBU";
@@ -1093,8 +1115,132 @@ function vRdReview(){
     :`<button class="btn primary block" data-act="rdflip">Show reading</button><p class="muted small" style="margin:0">Say the sound first, then the meaning. Stuck? Look for a sound part you know (寺 ジ, 交 コウ, 反 ハン).</p>`}
   </section>`}
 
+/* ===== v13: my sentences (作文) ===== */
+let WR={};
+function wr(n){if(!WR[n])WR[n]={intent:"",jp:"",busy:false,err:"",res:null,rev:null};return WR[n]}
+const sents=()=>(S.sents=S.sents||[]);
+const scoreCls=s=>s>=90?"hi":s>=70?"mid":"lo";
+function wrPrompt(n,intent,jp,prev){const ch=CH[n-1];
+  return `You check sentences written by a beginner learning Japanese (Genki 3rd edition) who wants to work in Japan.
+She has finished lesson ${n} of this app. Grammar she knows:
+${grammarUpTo(n)}
+Words from this lesson: ${ch.words.map(w=>w[0]).join("、")}
+
+She writes sentences about her own life using this lesson's patterns. She may deliberately use words she looked up that aren't in the lessons yet: that is allowed and must NOT lower the score; list them under "beyond" instead.
+What she wants to say: ${intent||"(not given)"}
+What she wrote: ${jp}
+${prev?`Her earlier version was: ${prev}`:""}
+
+Check grammar, particles, word choice, spelling (kana), kanji, politeness and whether it says what she meant. Writing a word in hiragana instead of kanji is fine, never an error. Keep the corrected version as close to her own words as possible; do not upgrade it to grammar she hasn't learned unless her sentence cannot be fixed otherwise (then say so in "why").
+Scoring: start at 100. Each particle or grammar error −15, wrong word −10, kana spelling −5, wrong kanji −5, politeness slip −5, unnatural but correct −3. Minimum 0. A fully correct sentence is 100.
+
+Reply only with JSON:
+{"score": integer 0-100,
+ "said": "what her Japanese actually says, in plain English",
+ "matches": true if that matches what she wanted to say,
+ "fixed": "the corrected sentence (same as hers if it was correct)",
+ "reading": "the corrected sentence in hiragana",
+ "natural": "how a Japanese person would most naturally say it at her level, or empty if the same as fixed",
+ "issues": [{"type": "particle|grammar|word|spelling|kanji|politeness|meaning|naturalness", "wrong": "her part", "right": "the fix", "why": "one short English sentence"}],
+ "beyond": [{"jp": "word as written", "reading": "hiragana", "en": "meaning", "note": "e.g. family word: 母 for your own mother, お母さん for someone else's; or which Genki lesson teaches it"}],
+ "words": [{"jp": "each content word of the corrected sentence in dictionary form (verbs as 〜る/〜う, adjectives as 〜い or the な-adjective stem), as written", "reading": "hiragana", "en": "short meaning", "pos": "noun|verb|i-adj|na-adj|adverb|expression|counter|other"}],
+ "good": "one short, concrete thing she did well, quoting the Japanese"}
+For "words": include every noun, verb, adjective, adverb and set phrase in the corrected sentence, including lesson words. Leave out particles, です/ます endings, the copula, and personal or place names (but keep common nouns inside them, e.g. 大学 from ガジャマダ大学).`}
+async function wrCheck(n){const c=wr(n);if(c.busy)return;
+  const jp=(c.jp||"").trim();if(!jp){toast("Write your sentence in Japanese first.");return}
+  if(!/[぀-ヿ一-鿿]/.test(jp)){toast("Type it in hiragana, katakana or kanji (switch your keyboard to 日本語).");return}
+  if(!SMP){c.err=SMP===undefined?"Still connecting to Claude. Try again in a moment.":"Checking needs this page open in Claude.";render();return}
+  const prevE=c.rev?sents().find(x=>x.id===c.rev):null,kn=prevE?Math.min(CH.length,Math.max(n,nextChapter().n)):n;
+  c.busy=true;c.err="";render();
+  try{const r=await SMP.json(wrPrompt(kn,c.intent.trim(),jp,prevE&&prevE.jp),{modelTier:"quick",cache:false});
+    if(!r||typeof r.fixed!=="string")throw{code:"invalid_json"};
+    const arr=a=>Array.isArray(a)?a:[];
+    const res={score:Math.max(0,Math.min(100,Math.round(+r.score||0))),said:String(r.said||""),matches:r.matches!==false,fixed:String(r.fixed||jp),reading:String(r.reading||""),natural:String(r.natural||""),
+      issues:arr(r.issues).slice(0,6).map(i=>({type:String(i.type||""),wrong:String(i.wrong||""),right:String(i.right||""),why:String(i.why||"")})),
+      beyond:arr(r.beyond).slice(0,6).map(b=>({jp:String(b.jp||""),reading:String(b.reading||""),en:String(b.en||""),note:String(b.note||"")})),words:arr(r.words).slice(0,12).map(w=>({jp:String(w.jp||""),reading:String(w.reading||""),en:String(w.en||""),pos:String(w.pos||"")})),good:String(r.good||"")};
+    res.words.forEach(w=>{const b=res.beyond.find(x=>x.jp===w.jp);if(b&&b.note)w.note=b.note});
+    const att={date:today(),ch:n,jp,...res};
+    if(prevE){prevE.hist=prevE.hist||[];prevE.hist.push({date:prevE.date,ch:prevE.chk||prevE.ch,jp:prevE.jp,score:prevE.score});Object.assign(prevE,{date:today(),chk:kn,jp,intent:c.intent.trim()||prevE.intent,...res});c.res=prevE}
+    else{const e={id:Date.now().toString(36),ch:n,chk:kn,intent:c.intent.trim(),...att,hist:[]};sents().push(e);c.res=e}
+    c.added=mwAddFrom(c.res);logA("write",res.score>=80,res.score>=80?"":res.fixed);logN("sents");
+    c.busy=false;c.rev=null;markDay();save();render();
+    requestAnimationFrame(()=>{const el=document.getElementById("wrRes");if(el)el.scrollIntoView({block:"start",behavior:"smooth"})});
+  }catch(e){c.busy=false;const code=e&&e.code;
+    if(["not_granted","sampling_disabled","not_declared","capability_disabled","capability_removed"].includes(code)){SMP=null;c.err="Checking isn't available here.";render();return}
+    c.err=code==="rate_limited"?"Claude is busy, or your usage limit was reached. Try again in a minute.":code==="session_expired"?"Sign in to Claude again, then try again.":"Couldn't check it. Try again.";render()}}
+function wrResult(e,full){const iss=e.issues||[],by=e.beyond||[];
+  return `<div class="wres"><div class="row" style="justify-content:space-between;align-items:baseline"><span class="wsc ${scoreCls(e.score)} num">${e.score}<small>/100</small></span>${e.hist&&e.hist.length?`<span class="muted small num">${e.hist.map(h=>h.score).join(" → ")} → ${e.score}</span>`:""}</div>
+    ${e.matches?"":`<p class="dmean"><b>Meaning drifted.</b> Yours says: “${esc(e.said)}”</p>`}
+    ${e.score<100?`<div><span class="dfl">Corrected</span><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><div class="wjp">${esc(e.fixed)}</div><div class="muted small">${esc(e.reading)}</div></div>${sayBtn(e.fixed)}</div></div>`
+      :`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><div class="wjp">${esc(e.fixed)}</div><div class="muted small">${esc(e.reading)}</div></div>${sayBtn(e.fixed)}</div>`}
+    ${e.matches&&e.said?`<p class="muted small" style="margin:0">Says: ${esc(e.said)}</p>`:""}
+    ${iss.length?`<div class="hl wiss">${iss.map(i=>`<div class="hrow"><span class="jtag">${esc(i.type)}</span><span><span><s>${esc(i.wrong)}</s> → <b>${esc(i.right)}</b></span><span class="hs">${esc(i.why)}</span></span></div>`).join("")}</div>`:""}
+    ${e.natural?`<div><span class="dfl">More natural</span><div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div class="wjp" style="font-size:18px">${esc(e.natural)}</div>${sayBtn(e.natural)}</div></div>`:""}
+    ${by.length?`<div><span class="dfl">Words beyond this lesson</span>${by.map(b=>`<div class="small" style="margin-top:4px"><b class="wjs">${esc(b.jp)}</b> ${esc(b.reading)} · ${esc(b.en)}${b.note?`<div class="muted">${esc(b.note)}</div>`:""}</div>`).join("")}</div>`:""}
+    ${e.good?`<p class="small" style="margin:0"><b>Good:</b> ${esc(e.good)}</p>`:""}
+    ${full&&e.hist&&e.hist.length?`<details class="dnote"><summary class="small">Earlier versions</summary>${e.hist.map(h=>`<p class="small" style="margin:0 0 6px"><span class="num muted">${esc(h.date)} · 第${h.ch}課 · ${h.score}</span><br>${esc(h.jp)}</p>`).join("")}</details>`:""}
+  </div>`}
+function vWrite(n){const c=wr(n),ch=CH[n-1],mine=sents().filter(e=>e.ch===n).slice().reverse();
+  const old=sents().filter(e=>e.ch<n&&e.score<100&&(e.chk||e.ch)<n);
+  const revE=c.rev?sents().find(x=>x.id===c.rev):null;
+  const form=`<section class="card stack" id="wrForm"><span class="eyebrow">${revE?`Revise with what you know now (up to 第${Math.min(CH.length,Math.max(n,nextChapter().n))}課)`:"Write about your life"}</span>
+    ${revE?`<p class="muted small" style="margin:0">Last version (${revE.score}/100): ${esc(revE.jp)}</p>`:`<p class="muted small" style="margin:0">Use this lesson's patterns to say something true about you. Look up words you don't know yet: the effort helps them stick. Hiragana is fine where you don't know the kanji.</p>`}
+    <label class="small" for="wrIn" style="font-weight:700">What you want to say <span class="muted">(English or Indonesian)</span></label>
+    <textarea class="ans" id="wrIn" data-wr="intent" data-n="${n}" rows="2" placeholder="My mother is a teacher at Gadjah Mada University.">${esc(c.intent)}</textarea>
+    <label class="small" for="wrJp" style="font-weight:700">In Japanese</label>
+    <textarea class="ans" id="wrJp" lang="ja" data-wr="jp" data-n="${n}" rows="2" placeholder="日本語で…" ${c.busy?"disabled":""}>${esc(c.jp)}</textarea>
+    <details class="pats"><summary class="small">Patterns from 第${n}課</summary><div>${ch.patterns.map(p=>mk(p.f)).join("<br>")}</div></details>
+    ${c.err?`<div class="fb no">${esc(c.err)}</div>`:""}
+    ${!SMP&&IS_PWA?`<p class="muted small" style="margin:0">Checking happens in the Claude version, and your sentences are saved there.</p><a class="btn primary block" href="${ART_URL}#ch-${n}" target="_blank" rel="noopener">Open Write in Claude ↗</a>`
+      :`<div class="row" style="gap:8px">${revE?`<button class="btn" data-act="wrcancel" data-n="${n}">Cancel</button>`:""}<button class="btn primary" style="flex:1" data-act="wrcheck" data-n="${n}" ${c.busy?"disabled":""}>${c.busy?"Checking…":"Check my sentence"}</button></div>`}
+  </section>`;
+  const res=c.res&&c.res.ch===n?`<section class="card stack" id="wrRes"><span class="eyebrow">Result · saved to your journal</span>${wrResult(c.res,false)}${c.added?`<p class="small" style="margin:0;color:var(--ai)">${c.added} new word${c.added>1?"s":""} added to <a href="#mywords">My words</a>, due today.</p>`:""}<button class="btn block" data-act="wrnew" data-n="${n}">Write another</button></section>`:"";
+  const list=mine.length?`<section class="stack"><div class="eyebrow">Your sentences · 第${n}課</div><nav class="hl">${mine.map(e=>wrRow(e,n)).join("")}</nav></section>`:"";
+  const nudge=old.length&&!revE?`<p class="small" style="margin:0;color:var(--ai)">${old.length} sentence${old.length>1?"s":""} from earlier lessons could be improved with what you know now. <a href="#journal">Look back in your journal ›</a></p>`:"";
+  return nudge+form+res+list}
+function wrRow(e,n){return `<details class="hrow wrow"><summary><span class="wsc ${scoreCls(e.score)} num">${e.score}</span><span style="min-width:0"><span class="wjs">${esc(e.jp)}</span><span class="hs">${esc(e.intent||e.said)} · ${esc(e.date)}${e.hist&&e.hist.length?` · revised ${e.hist.length}×`:""}</span></span></summary>${wrResult(e,true)}<div class="row" style="gap:8px"><button class="btn" data-act="wrrev" data-id="${e.id}" data-n="${n||e.ch}">Revise</button><button class="linkbtn muted small" data-act="wrdel" data-id="${e.id}">Delete</button></div></details>`}
+function vJSents(){const all=sents();if(!all.length)return `<section class="card stack"><span class="eyebrow">My sentences</span><p class="muted small" style="margin:0">Sentences you write in each lesson's Write tab are saved here with their score, so you can come back and fix them as you learn more.</p></section>`;
+  const chs=[...new Set(all.map(e=>e.ch))].sort((a,b)=>a-b),avg=Math.round(all.reduce((s,e)=>s+e.score,0)/all.length);
+  return `<section class="stack"><div class="row" style="justify-content:space-between;align-items:baseline"><div class="eyebrow">My sentences</div><span class="muted small num">${all.length} · average ${avg}</span></div>
+  ${chs.map(n=>`<div class="dgh" style="grid-template-columns:auto 1fr"><span class="dgk">第${n}課</span><span class="dgt">${esc(CH[n-1].title)}</span></div><nav class="hl">${all.filter(e=>e.ch===n).map(e=>wrRow(e,null)).join("")}</nav>`).join("")}</section>`}
+
+/* ===== v14: my words, from my own sentences ===== */
+const mwAll=()=>(S.mw=S.mw||{});
+const MW_POS={noun:"noun",verb:"verb","i-adj":"い-adj","na-adj":"な-adj",adverb:"adverb",expression:"phrase",counter:"counter",other:""};
+function mwAddFrom(e){const ws=(e.words&&e.words.length?e.words:e.beyond)||[],m=mwAll();let n=0;
+  ws.forEach(w=>{const jp=String(w.jp||"").trim();if(!jp||!/[぀-ヿ一-鿿]/.test(jp))return;
+    if(m[jp]){if(!m[jp].srcs.includes(e.id))m[jp].srcs.push(e.id);return}
+    m[jp]={jp,r:String(w.reading||""),en:String(w.en||""),pos:String(w.pos||""),note:String(w.note||""),srcs:[e.id],add:today(),card:{due:T(),ivl:0,ease:2.5,reps:0}};n++});
+  e.mw=1;return n}
+function mwSync(){let n=0;sents().forEach(e=>{if(!e.mw)n+=mwAddFrom(e)});if(n)save();return n}
+function mwDue(){const t=T();return Object.keys(mwAll()).filter(k=>S.mw[k].card.due<=t)}
+function mwSent(w){for(const id of w.srcs.slice().reverse()){const e=sents().find(x=>x.id===id);if(e)return e}return null}
+const mwRev=w=>w.card.ivl>=7;/* mature cards flip: meaning → say it in Japanese */
+let MW=null;
+function startMW(){mwSync();const cu=catchup(mwDue(),k=>S.mw[k].card.due);MW={queue:cu.q,more:cu.more,flip:false,done:0}}
+function vMyWords(){
+  if(!MW||(!MW.queue.length&&!MW.done))startMW();
+  const all=Object.values(mwAll()).sort((a,b)=>a.card.due-b.card.due);
+  const head=`<section class="stack"><a href="#today" class="muted small" style="text-decoration:none">‹ Today</a><div class="eyebrow">自分の言葉 · My words</div><h1>Words from your sentences</h1>
+    <p class="muted small" style="margin:0">Every word you use in a checked sentence becomes a card here, shown inside your own sentence. New cards are due the same day. Once a word holds for a week, the card flips: you see the meaning and say the Japanese.</p></section>`;
+  if(!all.length)return head+`<section class="card stack"><h2>No words yet</h2><p class="muted" style="margin:0">Write a sentence in any lesson's Write tab. When it's checked, its words land here.</p>${IS_PWA?`<p class="muted small" style="margin:0">Sentences and this deck live in the Claude version.</p><a class="btn primary block" href="${ART_URL}#mywords" target="_blank" rel="noopener">Open My words in Claude ↗</a>`:`<a class="btn primary block" href="#ch-${nextChapter().n}">Write a sentence</a>`}</section>`;
+  let card;
+  if(!MW.queue.length){const fut=all.map(w=>w.card.due).filter(d=>d>T());const nxt=fut.length?Math.min(...fut):null;
+    card=`<section class="card stack" style="text-align:center">${MW.done?`<div class="stamp">おつかれ<br>さまでした<small>${MW.done} WORDS</small></div>`:""}<h2>${MW.more?`Round done · ${MW.more} still waiting`:"All caught up"}</h2>${MW.more?`<button class="btn block" data-act="mwmore">Another round</button>`:""}<p class="muted" style="margin:0">${nxt?`Next words are due ${nxt-T()===1?"tomorrow":"in "+(nxt-T())+" days"}.`:""}</p>${nextBtn()}</section>`}
+  else{const k=MW.queue[0],w=S.mw[k],e=mwSent(w),rev=mwRev(w),pos=MW_POS[w.pos]||"";
+    const sent=e?esc(e.fixed).split(esc(k)).join(`<u>${esc(k)}</u>`):"";
+    const front=rev?`<div class="kmans"><span class="dfl">Say it in Japanese</span><h2>${esc(w.en)}</h2>${pos?`<div class="muted small">${pos}</div>`:""}</div>`
+      :`<div class="genko big1 mwk"><span>${esc(k)}</span></div>${e?`<div class="mws">${sent}</div>`:""}`;
+    const back=`<div class="kmans">${rev?`<h2 class="wjp">${esc(k)}</h2>`:`<h2>${esc(w.en)}</h2>`}<div class="muted small">${esc(w.r)}${pos?" · "+pos:""}</div></div>
+      ${e?`<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div>${rev?`<div class="mws" style="text-align:left">${sent}</div>`:""}<div class="muted small">${esc(e.intent||e.said)} · 第${e.ch}課</div></div>${sayBtn(e.fixed)}</div>`:""}
+      ${w.note?`<p class="muted small" style="margin:0">${esc(w.note)}</p>`:""}${gradeBtns(w.card,"mwgrade")}`;
+    card=`<section class="card stack"><div class="drill-head"><span>${rev?"Meaning → Japanese":"What does it mean? Say it out loud."}</span><span class="num">${MW.queue.length} left</span></div>
+      ${front}${MW.flip?back:`<button class="btn primary block" data-act="mwflip">${rev?"Show the Japanese":"Show meaning"}</button>`}</section>`}
+  const list=`<details class="dnote"><summary class="small">All ${all.length} words</summary><nav class="hl">${all.map(w=>`<div class="hrow"><span class="hk" style="font-size:20px;min-width:52px">${esc(w.jp)}</span><span><span>${esc(w.en)}</span><span class="hs">${esc(w.r)}${MW_POS[w.pos]?" · "+MW_POS[w.pos]:""} · ${(d=>!w.card.reps?"new":d<=0?"due":d===1?"tomorrow":"in "+d+" days")(w.card.due-T())}</span></span><button class="linkbtn muted small" data-act="mwdel" data-k="${esc(w.jp)}">Remove</button></div>`).join("")}</nav></details>`;
+  return head+card+list}
+
 /* ============ ROUTER ============ */
-function route(){const h=(location.hash||"#home").slice(1);const kk=h.match(/^kanji-([0-9a-f]+)$/);if(kk){const c=String.fromCodePoint(parseInt(kk[1],16));if(KJ[c])return{v:"kanji",k:c}}const m=h.match(/^ch-(\d)$/);if(m&&CH[m[1]-1])return{v:"ch",n:+m[1]};const q=h.match(/^kq-(\d)$/);if(q&&CH[q[1]-1])return{v:"kq",n:+q[1]};return{v:["home","lessons","review","kana","journal","today","learn","families","test","dict"].includes(h)?h:"home"}}
+function route(){const h=(location.hash||"#home").slice(1);const kk=h.match(/^kanji-([0-9a-f]+)$/);if(kk){const c=String.fromCodePoint(parseInt(kk[1],16));if(KJ[c])return{v:"kanji",k:c}}const m=h.match(/^ch-(\d)$/);if(m&&CH[m[1]-1])return{v:"ch",n:+m[1]};const q=h.match(/^kq-(\d)$/);if(q&&CH[q[1]-1])return{v:"kq",n:+q[1]};return{v:["home","lessons","review","kana","journal","today","learn","families","test","dict","mywords"].includes(h)?h:"home"}}
 let sub={};          // chapter sub-tab per chapter
 let D=null;          // drill session
 let R=null;          // review session
@@ -1108,11 +1254,11 @@ function render(){
   document.body.classList.toggle("fsmart",fm==="smart");
   const fb=document.getElementById("furiBtn");fb.setAttribute("aria-pressed",fm!=="off");fb.textContent="ふりがな · "+fm;
   document.getElementById("rateBtn").textContent=S.settings.rate<.9?"Slow":"Normal";
-  const tab=r.v==="ch"||r.v==="kanji"||r.v==="kq"||r.v==="learn"||r.v==="families"||r.v==="dict"?"lessons":r.v==="today"||r.v==="test"?"home":r.v;
+  const tab=r.v==="ch"||r.v==="kanji"||r.v==="kq"||r.v==="learn"||r.v==="families"||r.v==="dict"?"lessons":r.v==="mywords"?"review":r.v==="today"||r.v==="test"?"home":r.v;
   document.querySelectorAll("nav.tabs a").forEach(a=>{if(a.dataset.tab===tab)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
   const due=dueIds().length+kjDue().length+kmDue().length,b=document.getElementById("dueBadge");b.hidden=!due;b.textContent=due;
   const v=document.getElementById("view");
-  v.innerHTML=r.v==="home"?vHome():r.v==="lessons"?vLessons():r.v==="ch"?vChapter(r.n):r.v==="kanji"?vKanji(r.k):r.v==="kq"?vKQ(r.n):r.v==="review"?vReview():r.v==="journal"?vJournal():r.v==="today"?vToday():r.v==="learn"?vLearn():r.v==="families"?vFamilies():r.v==="test"?vTest():r.v==="dict"?vDict():vKana();
+  v.innerHTML=r.v==="home"?vHome():r.v==="lessons"?vLessons():r.v==="ch"?vChapter(r.n):r.v==="kanji"?vKanji(r.k):r.v==="kq"?vKQ(r.n):r.v==="review"?vReview():r.v==="journal"?vJournal():r.v==="today"?vToday():r.v==="learn"?vLearn():r.v==="families"?vFamilies():r.v==="test"?vTest():r.v==="dict"?vDict():r.v==="mywords"?vMyWords():vKana();
   if(AFTER){const f=AFTER;requestAnimationFrame(f)}
 }
 
@@ -1151,15 +1297,17 @@ function vChapter(n){
   if(tab==="pat")body=vChipCard(n)+ch.patterns.map(p=>vPattern(p)).join("");
   else if(tab==="drill")body=vDrill(n);
   else if(tab==="talk")body=vTalk(n);
+  else if(tab==="write")body=vWrite(n);
   else body=vWords(n);
   return `<section class="stack">
     <a href="#lessons" class="muted small" style="text-decoration:none">‹ All lessons</a>
     <div class="eyebrow">第${n}課 · ${mk(ch.jp)}${ch.g?` · ${ch.g}`:""}</div>
     <h1>${esc(ch.title)}</h1>
-    <div class="seg" style="--n:4" role="group" aria-label="Lesson section">
+    <div class="seg" style="--n:5" role="group" aria-label="Lesson section">
       <button data-act="sub" data-n="${n}" data-s="pat" aria-pressed="${tab==="pat"}">Patterns</button>
       <button data-act="sub" data-n="${n}" data-s="drill" aria-pressed="${tab==="drill"}">Drill</button>
       <button data-act="sub" data-n="${n}" data-s="words" aria-pressed="${tab==="words"}">Words</button>
+      <button data-act="sub" data-n="${n}" data-s="write" aria-pressed="${tab==="write"}">Write</button>
       <button data-act="sub" data-n="${n}" data-s="talk" aria-pressed="${tab==="talk"}">Talk</button>
     </div>
   </section>${body}`;
@@ -1620,7 +1768,7 @@ function vScript(n){const t=TALK[n],c=tk(n),items=[t.open,...t.q];
 }
 
 /* journal: per-day minutes, accuracy per skill, missed items */
-const SK={grammar:"Grammar drills",vocab:"Vocabulary review",sent:"Sentence cards",kmean:"Kanji meanings",mock:"Test practice",kanji:"Kanji (write & read)",kata:"Katakana words",kana:"Kana lookalikes",talk:"Speaking (Talk)"};
+const SK={write:"Own sentences",mywords:"My words",grammar:"Grammar drills",vocab:"Vocabulary review",sent:"Sentence cards",kmean:"Kanji meanings",mock:"Test practice",kanji:"Kanji (write & read)",kata:"Katakana words",kana:"Kana lookalikes",talk:"Speaking (Talk)"};
 function L(){const d=today();S.log=S.log||{};if(!S.log[d]){S.log[d]={sec:0,a:{},miss:{},n:{}};const cut=T()-120;Object.keys(S.log).forEach(k=>{if(dayNum(k)<cut)delete S.log[k]})}return S.log[d]}
 function logA(k,ok,item){const l=L();const a=l.a[k]||[0,0];if(ok)a[0]++;a[1]++;l.a[k]=a;if(!ok&&item){const m=l.miss[k]||[];m.push(String(item).slice(0,40));l.miss[k]=m.slice(-30)}}
 function logN(k,v){const l=L();l.n[k]=(l.n[k]||0)+(v==null?1:v)}
@@ -1677,6 +1825,7 @@ function vJournal(){
     <div class="jcols"><div><b class="small jup">Improved</b><ul class="goals">${imp.map(x=>`<li>${esc(x)}</li>`).join("")||"<li>Needs at least 3 answers in a skill in both weeks to compare.</li>"}</ul></div>
     <div><b class="small jdown">Still weak</b><ul class="goals">${weak.map(x=>`<li>${esc(x)}</li>`).join("")}${tm.map(m=>`<li><span class="jtag">${SK[m.k].split(" ")[0]}</span> ${esc(m.x)}${m.c>1?` <small>×${m.c}</small>`:""}</li>`).join("")}${wk.map(w=>`<li><span class="jtag">Kana</span> ${esc(w.k)} · ${w.acc}% overall</li>`).join("")||(!weak.length&&!tm.length?"<li>Nothing flagged yet.</li>":"")}</ul></div></div>
   </section>
+  ${vJSents()}
   ${vJReflect(ws,now,prev,tm)}
   ${vBackup()}`;
 }
@@ -1690,7 +1839,7 @@ function vJDay(d){
     return `<section class="card stack">${head}<p class="muted small" style="margin:0">${S.days.includes(k)?"You studied this day, before the journal started recording details.":d===T()?"Nothing logged yet today. Every answer you give is recorded here.":"No study logged this day."}</p>${note}</section>`}
   const acts=Object.keys(SK).filter(s=>l.a[s]).map(s=>{const x=l.a[s];const dd=pl&&pl.a[s]?delta(x,pl.a[s]):null;
     return `<div class="jact"><span>${SK[s]}</span><span class="num">${x[0]}/${x[1]} · ${acc(x)}%</span>${dd&&dd.d!=null?chip(dd):""}</div>`}).join("");
-  const extra=[l.n.rules?`${l.n.rules} grammar rule${l.n.rules>1?"s":""} checked`:"",l.n.kjsteps?`${l.n.kjsteps} kanji written in 3 steps`:"",l.n.talks?`${l.n.talks} conversation${l.n.talks>1?"s":""} finished${l.n.talkScore?`, ${(l.n.talkScore/l.n.talks).toFixed(1)}★ average`:""}`:""].filter(Boolean);
+  const extra=[l.n.rules?`${l.n.rules} grammar rule${l.n.rules>1?"s":""} checked`:"",l.n.kjsteps?`${l.n.kjsteps} kanji written in 3 steps`:"",l.n.sents?`${l.n.sents} sentence${l.n.sents>1?"s":""} written`:"",l.n.talks?`${l.n.talks} conversation${l.n.talks>1?"s":""} finished${l.n.talkScore?`, ${(l.n.talkScore/l.n.talks).toFixed(1)}★ average`:""}`:""].filter(Boolean);
   const miss=Object.keys(l.miss).flatMap(s=>[...new Set(l.miss[s])].map(x=>`<span class="jmiss"><b>${SK[s].split(" ")[0]}</b> ${esc(x)}</span>`)).slice(0,14).join("");
   return `<section class="card stack">${head}
     ${acts||""}${extra.length?`<p class="small" style="margin:0">${extra.join(" · ")}</p>`:""}
@@ -1838,6 +1987,7 @@ function tSteps(){const kt=S.kt,remain=ALLK().filter(k=>!(S.kmsrs||{})[k]).lengt
   return [
   {id:"m",label:"Kanji meanings",sub:"shape → meaning",n:kmDue().length,done:!kmDue().length,go:()=>{RV="m";location.hash="review"}},
   {id:"r",label:"Kanji readings",sub:"shape → sound",n:(rdSync(),rdDue().length),done:!rdDue().length,go:()=>{RV="r";RD=null;location.hash="review"}},
+  {id:"my",label:"My words",sub:IS_PWA&&!Object.keys(S.mw||{}).length?"in the Claude version":"words from your own sentences",n:(mwSync(),mwDue().length),done:IS_PWA&&!Object.keys(S.mw||{}).length?S.mwOpen===today():!mwDue().length,go:()=>{if(IS_PWA&&!Object.keys(S.mw||{}).length){S.mwOpen=today();save();const w=window.open(ART_URL+"#mywords","_blank");if(!w)location.href=ART_URL+"#mywords";return}MW=null;location.hash="mywords"}},
   {id:"w",label:"Sentence review",sub:"words in context",n:dueIds().length+sentDue().length,done:!(dueIds().length+sentDue().length),go:()=>{RV="w";R=null;location.hash="review"}},
   {id:"ns",label:`${NEW_SENT_PER_DAY} new sentences`,sub:paused()?`Paused until reviews are under ${PAUSE_AT}`:nsl?"one new word each":"Open the next lesson's Patterns to unlock more",n:nsl,done:paused()||!nsl,go:()=>{addNewSentences();RV="w";R=null;location.hash="review"}},
   {id:"new",label:`${NEW_PER_DAY} new kanji`,sub:paused()?`Paused until reviews are under ${PAUSE_AT}`:"picture hook first",n:nl,done:paused()||!nl,go:()=>{LN=null;location.hash="learn"}},
@@ -1982,7 +2132,7 @@ let SENT_IDX=null;
 function sentById(id){if(!SENT_IDX){SENT_IDX={};CH.forEach(c=>c.patterns.forEach(p=>p.ex.forEach((e,i)=>{const w=sentTarget(c,e[0]);if(w)SENT_IDX[p.id+"-"+i]={id:p.id+"-"+i,c:c.n,jp:e[0],en:e[1],w}})))}return SENT_IDX[id]}
 function sentDue(){const t=T();return Object.keys(S.ssrs||{}).filter(id=>S.ssrs[id].due<=t&&sentById(id))}
 const newSentToday=()=>(S.newS&&S.newS[today()])||0;
-function totalDue(){return dueIds().length+sentDue().length+kmDue().length+kjDue().length+rdDue().length}
+function totalDue(){return dueIds().length+sentDue().length+kmDue().length+kjDue().length+rdDue().length+mwDue().length}
 const paused=()=>totalDue()>PAUSE_AT;
 function addNewSentences(){if(paused())return 0;S.ssrs=S.ssrs||{};S.newS=S.newS||{};
   const room=NEW_SENT_PER_DAY-newSentToday();if(room<=0)return 0;
@@ -2006,7 +2156,7 @@ function startReview(){const ids=dueIds().map(x=>"w:"+x).concat(sentDue().map(x=
 function startRM(){const cu=catchup(kmDue(),k=>S.kmsrs[k].due);RM={queue:cu.q,more:cu.more,flip:false,done:0}}
 function vReview(){
   rdSync();const wd=dueIds().length+sentDue().length,kd=kjDue().length,md=kmDue().length,rd=rdDue().length,b=(id,l,n)=>`<button data-act="rvseg" data-s="${id}" aria-pressed="${RV===id}">${l}${n?` · ${n}`:""}</button>`;
-  return `<section class="stack"><h1>Review</h1><div class="seg" style="--n:4" role="group" aria-label="Deck">${b("m","Meaning",md)}${b("r","Reading",rd)}${b("w","Sentence",wd)}${b("k","Writing",kd)}</div></section>`
+  return `<section class="stack"><h1>Review</h1><a class="hrow" href="#mywords" style="margin-bottom:4px"><span class="hk">自</span><span><span>My words</span><span class="hs">From your own sentences${mwDue().length?` · ${mwDue().length} due`:""}</span></span><span class="ar" aria-hidden="true">›</span></a><div class="seg" style="--n:4" role="group" aria-label="Deck">${b("m","Meaning",md)}${b("r","Reading",rd)}${b("w","Sentence",wd)}${b("k","Writing",kd)}</div></section>`
     +(totalDue()>CATCHUP_AT?`<p class="small" style="margin:0;color:var(--ai)">Catch-up mode: ${totalDue()} reviews are waiting, so each round shows the ${CATCHUP_SIZE} most overdue first. New cards are paused until you're under ${PAUSE_AT}.</p>`:"")
     +(RV==="k"?vKjReview():RV==="m"?vKmReview():RV==="r"?vRdReview():vWordReview());
 }
@@ -2066,6 +2216,15 @@ document.addEventListener("click",e=>{
   if(a==="reveal"){const id=el.dataset.id;S.seen[id]=true;logN("rules");markDay();save();const r=document.querySelector(`[data-rule="${id}"]`);r.hidden=false;el.remove();return}
   if(a==="selall"){const n=+el.dataset.n,ch=CH[n-1],sel=SEL[n]=SEL[n]||new Set();const fr=ch.words.map((w,i)=>i).filter(i=>!S.srs[n+"-"+i]);if(fr.every(i=>sel.has(i)))sel.clear();else fr.forEach(i=>sel.add(i));render();return}
   if(a==="addsel"){const n=+el.dataset.n,sel=SEL[n];if(!sel||!sel.size)return;const k=sel.size;addWords(n,[...sel]);sel.clear();R=null;toast(`Added ${k} word${k>1?"s":""}. They're waiting in Review.`);render();return}
+  if(a==="mwflip"){MW.flip=true;render();const w=S.mw[MW.queue[0]];if(w)say(w.r||w.jp);return}
+  if(a==="mwgrade"){const g=+el.dataset.g,k=MW.queue.shift();logA("mywords",g>0,k);S.mw[k].card=nextState(S.mw[k].card,g);if(g===0)MW.queue.push(k);MW.done++;MW.flip=false;markDay();save();render();return}
+  if(a==="mwmore"){MW=null;render();window.scrollTo(0,0);return}
+  if(a==="mwdel"){if(el.dataset.sure!=="1"){el.dataset.sure="1";el.textContent="Tap again";return}delete S.mw[el.dataset.k];if(MW)MW.queue=MW.queue.filter(x=>x!==el.dataset.k);save();render();return}
+  if(a==="wrcheck"){wrCheck(+el.dataset.n);return}
+  if(a==="wrnew"){const c=wr(+el.dataset.n);c.res=null;c.jp="";c.intent="";render();const f=document.getElementById("wrForm");if(f)f.scrollIntoView({block:"start"});return}
+  if(a==="wrcancel"){const c=wr(+el.dataset.n);c.rev=null;c.jp="";c.intent="";render();return}
+  if(a==="wrrev"){const e=sents().find(x=>x.id===el.dataset.id);if(!e)return;const n=e.ch,c=wr(n);c.rev=e.id;c.jp=e.jp;c.intent=e.intent||"";c.res=null;c.err="";sub[n]="write";if(location.hash!=="#ch-"+n)location.hash="ch-"+n;else render();setTimeout(()=>{const f=document.getElementById("wrJp");if(f){f.scrollIntoView({block:"center"});f.focus()}},120);return}
+  if(a==="wrdel"){if(el.dataset.sure!=="1"){el.dataset.sure="1";el.textContent="Tap again to delete";return}S.sents=sents().filter(x=>x.id!==el.dataset.id);save();render();return}
   if(a==="rdflip"){RD.flip=true;render();const w=rdAnchor(RD.queue[0]);if(w)say(w[1]);return}
   if(a==="rdgrade"){const g=+el.dataset.g,k=RD.queue.shift();logA("kread",g>0,k);S.rdsrs[k]=nextState(S.rdsrs[k],g);if(g===0)RD.queue.push(k);RD.done++;RD.flip=false;markDay();save();render();return}
   if(a==="rdmore"){RD=null;render();window.scrollTo(0,0);return}
@@ -2137,7 +2296,7 @@ document.addEventListener("click",e=>{
 let noteT=null;
 document.addEventListener("change",e=>{const n=e.target.dataset&&e.target.dataset.wsel;if(!n)return;const sel=SEL[n]=SEL[n]||new Set(),i=+e.target.value;if(e.target.checked)sel.add(i);else sel.delete(i);const b=document.getElementById("addBtn");if(b){b.disabled=!sel.size;b.textContent=`Add selected (${sel.size})`}});
 let jnT=null,mnT=null;
-document.addEventListener("input",e=>{if(e.target.id==="dictQ"){dFilter();return}const sb=e.target.dataset&&e.target.dataset.sbank;if(sb){S.sbank=S.sbank||{};S.sbank[sb]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const sk=e.target.dataset&&e.target.dataset.snd;if(sk){S.snd=S.snd||{};S.snd[sk]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const mk2=e.target.dataset&&e.target.dataset.mymn;if(mk2){S.mymn[mk2]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const jn=e.target.dataset&&e.target.dataset.jnote;if(jn){S.log=S.log||{};if(!S.log[jn])S.log[jn]={sec:0,a:{},miss:{},n:{}};S.log[jn].note=e.target.value;clearTimeout(jnT);jnT=setTimeout(save,700);return}const tn=e.target.dataset&&e.target.dataset.talk;if(tn){tk(+tn).draft=e.target.value;return}const id=e.target.dataset&&e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;clearTimeout(noteT);noteT=setTimeout(save,700)});
+document.addEventListener("input",e=>{if(e.target.id==="dictQ"){dFilter();return}const wf=e.target.dataset&&e.target.dataset.wr;if(wf){wr(+e.target.dataset.n)[wf]=e.target.value;return}const sb=e.target.dataset&&e.target.dataset.sbank;if(sb){S.sbank=S.sbank||{};S.sbank[sb]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const sk=e.target.dataset&&e.target.dataset.snd;if(sk){S.snd=S.snd||{};S.snd[sk]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const mk2=e.target.dataset&&e.target.dataset.mymn;if(mk2){S.mymn[mk2]=e.target.value;clearTimeout(mnT);mnT=setTimeout(save,700);return}const jn=e.target.dataset&&e.target.dataset.jnote;if(jn){S.log=S.log||{};if(!S.log[jn])S.log[jn]={sec:0,a:{},miss:{},n:{}};S.log[jn].note=e.target.value;clearTimeout(jnT);jnT=setTimeout(save,700);return}const tn=e.target.dataset&&e.target.dataset.talk;if(tn){tk(+tn).draft=e.target.value;return}const id=e.target.dataset&&e.target.dataset.note;if(!id)return;S.notes[id]=e.target.value;clearTimeout(noteT);noteT=setTimeout(save,700)});
 window.addEventListener("hashchange",()=>{const r=route();P=null;if(r.v==="review"){if(R&&!R.queue.length)R=null;if(RK&&!RK.queue.length)RK=null;if(RM&&!RM.queue.length)RM=null;const has={m:kmDue().length,w:dueIds().length+sentDue().length,k:kjDue().length};if(!has[RV]){const f=["m","w","k"].find(x=>has[x]);if(f)RV=f}}if(r.v==="learn"&&LN&&LN.phase==="done")LN=null;render();window.scrollTo(0,0)});
 render();
 </script>
